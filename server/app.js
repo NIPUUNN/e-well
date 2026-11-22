@@ -13,6 +13,7 @@ const profileRoutes = require("./routes/profileRoutes");
 const rpgRoutes = require("./routes/rpgRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const stressRoutes = require("./routes/stressRoutes");
+const futureverseRoutes = require("./routes/futureverseRoutes");
 
 const app = express();
 
@@ -33,5 +34,6 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/rpg", rpgRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/stress", stressRoutes);
+app.use("/api/futureverse", futureverseRoutes);
 
 module.exports = app;

@@ -19,6 +19,7 @@ import Reports from "./pages/Reports";
 import Reminders from "./pages/Reminders";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Futureverse from "./pages/Futureverse";
 
 function App() {
   return (
@@ -30,6 +31,10 @@ function App() {
         <Route
           path="/dashboard"
           element={<Dashboard />}
+        />
+        <Route
+          path="/futureverse"
+          element={<Futureverse />}
         />
 
         <Route

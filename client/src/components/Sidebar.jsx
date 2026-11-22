@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { navItems } from "./navItems";
 
 import {
   Dashboard,
+  AutoAwesome,
   Mood,
   LocalDrink,
   Bedtime,
@@ -39,78 +41,28 @@ const avatarOptions = [
   { id: 8, text: "🐙", bg: "#EF4444" },
 ];
 
-const menuItems = [
-  {
-    text: "Dashboard",
-    icon: <Dashboard />,
-    path: "/dashboard",
-  },
-  {
-    text: "Mood Tracker",
-    icon: <Mood />,
-    path: "/mood",
-  },
-  {
-    text: "Stress Monitor",
-    icon: <Psychology />,
-    path: "/stress",
-  },
-  {
-    text: "Wellness RPG",
-    icon: <SportsEsports />,
-    path: "/rpg",
-  },
-  {
-  text: "Meditation",
-  icon: <span style={{ fontSize: "22px" }}>🧘</span>,
-  path: "/meditation",
-  },
-  {
-  text: "Burnout Survey",
-  icon: <span style={{ fontSize: "20px" }}>📋</span>,
-  path: "/survey",
-  },
-  {
-  text: "Community",
-  icon: <span style={{ fontSize: "20px" }}>🤝</span>,
-  path: "/community",
-  },
-  {
-  text: "Reports",
-  icon: <span style={{ fontSize: "20px" }}>📊</span>,
-  path: "/reports",
-  },
-  {
-  text: "Reminders",
-  icon: <span style={{ fontSize: "20px" }}>🔔</span>,
-  path: "/reminders",
-  },
-  {
-    text: "Water Tracker",
-    icon: <LocalDrink />,
-    path: "/water",
-  },
-  {
-    text: "Sleep Tracker",
-    icon: <Bedtime />,
-    path: "/sleep",
-  },
-  {
-    text: "Appointments",
-    icon: <Event />,
-    path: "/appointments",
-  },
-  {
-    text: "AI Health",
-    icon: <SmartToy />,
-    path: "/ai-chat",
-  },
-  {
-    text: "Profile",
-    icon: <Person />,
-    path: "/profile",
-  },
-];
+const icons = {
+  "/dashboard": <Dashboard />,
+  "/futureverse": <AutoAwesome />,
+  "/mood": <Mood />,
+  "/stress": <Psychology />,
+  "/rpg": <SportsEsports />,
+  "/meditation": <span style={{ fontSize: "22px" }}>🧘</span>,
+  "/survey": <span style={{ fontSize: "20px" }}>📋</span>,
+  "/community": <span style={{ fontSize: "20px" }}>🤝</span>,
+  "/reports": <span style={{ fontSize: "20px" }}>📊</span>,
+  "/reminders": <span style={{ fontSize: "20px" }}>🔔</span>,
+  "/water": <LocalDrink />,
+  "/sleep": <Bedtime />,
+  "/appointments": <Event />,
+  "/ai-chat": <SmartToy />,
+  "/profile": <Person />,
+};
+
+const menuItems = navItems.map((item) => ({
+  ...item,
+  icon: icons[item.path],
+}));
 
 function Sidebar() {
   const [avatarAnchorEl, setAvatarAnchorEl] = useState(null);
