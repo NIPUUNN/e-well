@@ -26,24 +26,19 @@ function FutureverseEntry() {
   return (
     <Box
       sx={{
-        p: { xs: 2, md: 3 },
-        borderRadius: 3,
-        color: "#E2E8F0",
-        background:
-          "radial-gradient(500px 180px at 0% 0%, rgba(88,28,135,0.55), transparent 60%), linear-gradient(135deg, #070B18, #10233F)",
+        p: { xs: 2, md: 2.5 },
+        borderRadius: 4,
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
       }}
     >
-      <Typography variant="overline" sx={{ color: "#67E8F9", letterSpacing: 1.4 }}>
-        Futureverse
-      </Typography>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>
-        Simulate your future. Change it today.
-      </Typography>
-      <Typography variant="body2" sx={{ color: "#CBD5E1", maxWidth: 640, my: 1 }}>
-        Upload your academic calendar and see one balanced routine, plus the next step to take.
+      <Typography variant="h6">Futureverse</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ my: 0.5 }}>
+        See the next days if sleep or study changes.
       </Typography>
       <Button variant="contained" onClick={() => navigate("/futureverse")}>
-        Open Futureverse
+        Open
       </Button>
     </Box>
   );

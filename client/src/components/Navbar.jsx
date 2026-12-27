@@ -45,7 +45,7 @@ const pageTitles = {
 
 const pageHints = {
   "/dashboard": "Your daily wellness space",
-  "/futureverse": "See how sleep and study change the next days",
+  "/futureverse": "A simple look at the next days",
   "/mood": "A quick check-in can change the day",
   "/stress": "Name the pressure, then take one next step",
   "/rpg": "Turn healthy habits into small wins",
