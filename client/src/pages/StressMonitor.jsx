@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
   Typography,
@@ -18,6 +18,9 @@ import {
   SentimentSatisfied,
   SentimentVeryDissatisfied,
 } from "@mui/icons-material";
+import { useNavigate } from "react-router-dom";
+import PageHeader from "../components/PageHeader";
+import api from "../api";
 
 const stressTriggers = [
   "Work",
@@ -29,12 +32,29 @@ const stressTriggers = [
 ];
 
 export default function StressMonitor() {
+  const navigate = useNavigate();
   const [level, setLevel] = useState(5);
   const [selectedTriggers, setSelectedTriggers] = useState([]);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [history, setHistory] = useState([]);
+
+  const loadHistory = async () => {
+    try {
+      const response = await api.get("/stress");
+      if (response.data.success) {
+        setHistory(response.data.entries || []);
+      }
+    } catch {
+      // History is optional; logging still works without it.
+    }
+  };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
 
   const getLevelColor = (val) => {
     if (val <= 3) return "#22c55e";
@@ -54,9 +74,7 @@ export default function StressMonitor() {
     setError("");
     setSuccessMessage("");
 
-    const token = localStorage.getItem("token");
-
-    if (!token) {
+    if (!localStorage.getItem("token")) {
       setError("Please log in again before recording your stress level.");
       return;
     }
@@ -64,29 +82,22 @@ export default function StressMonitor() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/stress", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          level,
-          triggers: selectedTriggers,
-        }),
+      const response = await api.post("/stress", {
+        level,
+        triggers: selectedTriggers,
       });
 
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to save stress entry.");
+      if (!response.data.success) {
+        throw new Error(response.data.message || "Unable to save stress entry.");
       }
 
       setSuccessMessage("Your stress entry was saved successfully.");
       setSubmitted(true);
+      loadHistory();
     } catch (err) {
       setError(
-        err.message ||
+        err.response?.data?.message ||
+          err.message ||
           "Could not connect to the server. Please try again."
       );
     } finally {
@@ -103,20 +114,12 @@ export default function StressMonitor() {
   };
 
   return (
-    <Box sx={{ p: 3, maxWidth: 700, mx: "auto" }}>
-      <Box sx={{ display: "flex", alignItems: "center", mb: 4 }}>
-        <Psychology
-          sx={{ fontSize: 40, color: "primary.main", mr: 2 }}
-        />
-        <Box>
-          <Typography variant="h4" fontWeight="bold">
-            Stress Monitor
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Log your current stress level and identify common triggers.
-          </Typography>
-        </Box>
-      </Box>
+    <Box sx={{ maxWidth: 700, mx: "auto" }}>
+      <PageHeader
+        title="Stress"
+        subtitle="Name the pressure, then take one next step."
+        icon={<Psychology />}
+      />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -131,7 +134,7 @@ export default function StressMonitor() {
       )}
 
       {!submitted ? (
-        <Card elevation={3} sx={{ borderRadius: 3, p: 2 }}>
+        <Card elevation={0} sx={{ borderRadius: 4, p: 2, border: "1px solid", borderColor: "divider" }}>
           <CardContent>
             <Typography variant="h6" fontWeight="bold" gutterBottom>
               How stressed are you feeling right now?
@@ -225,8 +228,8 @@ export default function StressMonitor() {
         </Card>
       ) : (
         <Card
-          elevation={3}
-          sx={{ borderRadius: 3, textAlign: "center", py: 6 }}
+          elevation={0}
+          sx={{ borderRadius: 4, textAlign: "center", py: 6, border: "1px solid", borderColor: "divider" }}
         >
           <CardContent>
             {level >= 7 ? (
@@ -253,16 +256,65 @@ export default function StressMonitor() {
                 : "Keep monitoring your stress and taking care of yourself."}
             </Typography>
 
-            <Button
-              variant="outlined"
-              onClick={handleAnotherEntry}
-              sx={{ borderRadius: 4, px: 4 }}
-            >
-              Log Another Entry
-            </Button>
+            <Box sx={{ display: "flex", justifyContent: "center", gap: 1, flexWrap: "wrap" }}>
+              {level >= 6 && (
+                <Button
+                  variant="contained"
+                  onClick={() => navigate(`/meditation?stress=${level}`)}
+                  sx={{ borderRadius: 4, px: 3 }}
+                >
+                  Start meditation
+                </Button>
+              )}
+              <Button
+                variant="outlined"
+                onClick={() => navigate("/ai-chat")}
+                sx={{ borderRadius: 4, px: 3 }}
+              >
+                Talk to AI
+              </Button>
+              {level >= 8 && (
+                <Button
+                  color="error"
+                  variant="outlined"
+                  onClick={() => navigate("/emergency")}
+                  sx={{ borderRadius: 4, px: 3 }}
+                >
+                  Get help
+                </Button>
+              )}
+              <Button
+                variant="outlined"
+                onClick={handleAnotherEntry}
+                sx={{ borderRadius: 4, px: 4 }}
+              >
+                Log Another Entry
+              </Button>
+            </Box>
           </CardContent>
         </Card>
       )}
+
+      <Card elevation={0} sx={{ borderRadius: 4, mt: 3, border: "1px solid", borderColor: "divider" }}>
+        <CardContent>
+          <Typography variant="h6" fontWeight="bold" gutterBottom>
+            Recent Stress Logs
+          </Typography>
+          {history.length === 0 ? (
+            <Typography color="text.secondary">No stress entries yet. Log how you feel to start today's history.</Typography>
+          ) : (
+            history.map((entry) => (
+              <Box key={entry.id} sx={{ py: 1, borderBottom: "1px solid", borderColor: "divider" }}>
+                <Typography fontWeight="bold">Level {entry.level}/10</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {(entry.triggers || []).join(", ") || "No triggers selected"} ·{" "}
+                  {new Date(entry.created_at).toLocaleString()}
+                </Typography>
+              </Box>
+            ))
+          )}
+        </CardContent>
+      </Card>
     </Box>
   );
 }

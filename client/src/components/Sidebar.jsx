@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { getCurrentUser, clearCampusOverview, clearCurrentUser } from "../campusCache";
+import BrandMark from "./BrandMark";
 
 import {
   Dashboard,
@@ -12,6 +14,13 @@ import {
   Logout,
   Psychology,
   SportsEsports,
+  SelfImprovement,
+  Assignment,
+  Groups,
+  Assessment,
+  Notifications,
+  FitnessCenter,
+  WarningAmber,
 } from "@mui/icons-material";
 
 import {
@@ -21,301 +30,160 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Divider,
   Avatar,
   IconButton,
-  Menu,
-  MenuItem,
 } from "@mui/material";
 
-const avatarOptions = [
-  { id: 1, text: "U", bg: "#2563EB" },
-  { id: 2, text: "🦊", bg: "#F97316" },
-  { id: 3, text: "🐼", bg: "#14B8A6" },
-  { id: 4, text: "🐯", bg: "#F59E0B" },
-  { id: 5, text: "🦁", bg: "#EAB308" },
-  { id: 6, text: "🐸", bg: "#22C55E" },
-  { id: 7, text: "🦄", bg: "#D946EF" },
-  { id: 8, text: "🐙", bg: "#EF4444" },
-];
-
-const menuItems = [
+const menuGroups = [
   {
-    text: "Dashboard",
-    icon: <Dashboard />,
-    path: "/dashboard",
+    label: "Today",
+    items: [
+      { text: "Home", icon: <Dashboard />, path: "/dashboard" },
+      { text: "Mood", icon: <Mood />, path: "/mood" },
+      { text: "Stress", icon: <Psychology />, path: "/stress" },
+      { text: "Breathe", icon: <SelfImprovement />, path: "/meditation" },
+    ],
   },
   {
-    text: "Mood Tracker",
-    icon: <Mood />,
-    path: "/mood",
+    label: "Track",
+    items: [
+      { text: "Water", icon: <LocalDrink />, path: "/water" },
+      { text: "Sleep", icon: <Bedtime />, path: "/sleep" },
+      { text: "Reminders", icon: <Notifications />, path: "/reminders" },
+      { text: "Fitness", icon: <FitnessCenter />, path: "/fitness" },
+      { text: "Wellness RPG", icon: <SportsEsports />, path: "/rpg" },
+    ],
   },
   {
-    text: "Stress Monitor",
-    icon: <Psychology />,
-    path: "/stress",
-  },
-  {
-    text: "Wellness RPG",
-    icon: <SportsEsports />,
-    path: "/rpg",
-  },
-  {
-  text: "Meditation",
-  icon: <span style={{ fontSize: "22px" }}>🧘</span>,
-  path: "/meditation",
-  },
-  {
-  text: "Burnout Survey",
-  icon: <span style={{ fontSize: "20px" }}>📋</span>,
-  path: "/survey",
-  },
-  {
-  text: "Community",
-  icon: <span style={{ fontSize: "20px" }}>🤝</span>,
-  path: "/community",
-  },
-  {
-  text: "Reports",
-  icon: <span style={{ fontSize: "20px" }}>📊</span>,
-  path: "/reports",
-  },
-  {
-  text: "Reminders",
-  icon: <span style={{ fontSize: "20px" }}>🔔</span>,
-  path: "/reminders",
-  },
-  {
-    text: "Water Tracker",
-    icon: <LocalDrink />,
-    path: "/water",
-  },
-  {
-    text: "Sleep Tracker",
-    icon: <Bedtime />,
-    path: "/sleep",
-  },
-  {
-    text: "Appointments",
-    icon: <Event />,
-    path: "/appointments",
-  },
-  {
-    text: "AI Health",
-    icon: <SmartToy />,
-    path: "/ai-chat",
-  },
-  {
-    text: "Profile",
-    icon: <Person />,
-    path: "/profile",
+    label: "Support",
+    items: [
+      { text: "AI companion", icon: <SmartToy />, path: "/ai-chat" },
+      { text: "Burnout check", icon: <Assignment />, path: "/survey" },
+      { text: "Reports", icon: <Assessment />, path: "/reports" },
+      { text: "Batch pulse", icon: <Groups />, path: "/community" },
+      { text: "Appointments", icon: <Event />, path: "/appointments" },
+      { text: "Emergency", icon: <WarningAmber />, path: "/emergency" },
+      { text: "Profile", icon: <Person />, path: "/profile" },
+    ],
   },
 ];
 
-function Sidebar() {
-  const [avatarAnchorEl, setAvatarAnchorEl] = useState(null);
-  const [currentAvatar, setCurrentAvatar] = useState(avatarOptions[0]);
+function Sidebar({ onNavigate }) {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  });
 
-  const handleAvatarClick = (event) => {
-    setAvatarAnchorEl(event.currentTarget);
-  };
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const response = await getCurrentUser();
+        if (response.data.success) {
+          setUser(response.data.user);
+          localStorage.setItem("user", JSON.stringify(response.data.user));
+        }
+      } catch {
+        // 401 interceptor handles logout
+      }
+    };
 
-  const handleAvatarClose = () => {
-    setAvatarAnchorEl(null);
-  };
+    loadUser();
+  }, []);
 
-  const handleAvatarSelect = (avatar) => {
-    setCurrentAvatar(avatar);
-    handleAvatarClose();
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    clearCampusOverview();
+    clearCurrentUser();
+    navigate("/login");
   };
 
   return (
     <Box
       sx={{
-        width: 260,
+        width: 272,
         height: "100vh",
-        bgcolor: "#0F172A",
-        color: "#fff",
-        position: "fixed",
-        left: 0,
-        top: 0,
-        display: {
-          xs: "none",
-          md: "flex",
-        },
+        bgcolor: "#0F3D38",
+        color: "#ECFDF8",
+        display: "flex",
         flexDirection: "column",
-        boxShadow: "4px 0 15px rgba(0,0,0,.08)",
+        backgroundImage: "linear-gradient(180deg, #0F3D38 0%, #0B2F2B 100%)",
       }}
     >
-      {/* Logo */}
-
-      <Box
-        sx={{
-          py: 4,
-          textAlign: "center",
-        }}
-      >
-        <Typography
-          variant="h4"
-          sx={{
-            fontWeight: "bold",
-            color: "#60A5FA",
-            letterSpacing: 1,
-          }}
-        >
-          E-WELL
-        </Typography>
-
-        <Typography
-          sx={{
-            color: "#94A3B8",
-            fontSize: 14,
-            mt: 1,
-          }}
-        >
-          Engineering Wellness
-        </Typography>
+      <Box sx={{ px: 2.5, pt: 3, pb: 2 }}>
+        <BrandMark light />
       </Box>
 
-      <Divider sx={{ bgcolor: "#334155" }} />
-
-      {/* Menu */}
-
-      <List sx={{ mt: 2, px: 2, flexGrow: 1, overflowY: "auto" }}>
-        {menuItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            style={{
-              textDecoration: "none",
-            }}
-          >
-            {({ isActive }) => (
-              <ListItemButton
-                sx={{
-                  mb: 1,
-                  borderRadius: 3,
-                  bgcolor: isActive
-                    ? "#2563EB"
-                    : "transparent",
-                  color: "#fff",
-
-                  "&:hover": {
-                    bgcolor: "#1E40AF",
-                  },
-                }}
+      <List sx={{ px: 1.5, flexGrow: 1, overflowY: "auto" }}>
+        {menuGroups.map((group) => (
+          <Box key={group.label} sx={{ mb: 1.5 }}>
+            <Typography sx={{ px: 1.5, mb: 0.6, color: "#7EAAA0", fontSize: 11, letterSpacing: 1.3, textTransform: "uppercase", fontWeight: 800 }}>
+              {group.label}
+            </Typography>
+            {group.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={onNavigate}
+                style={{ textDecoration: "none" }}
               >
-                <ListItemIcon
-                  sx={{
-                    color: "#fff",
-                    minWidth: 40,
-                  }}
-                >
-                  {item.icon}
-                </ListItemIcon>
-
-                <ListItemText
-                  primary={item.text}
-                  primaryTypographyProps={{
-                    fontSize: 15,
-                    fontWeight: 500,
-                  }}
-                />
-              </ListItemButton>
-            )}
-          </NavLink>
+                {({ isActive }) => (
+                  <ListItemButton
+                    sx={{
+                      mb: 0.4,
+                      borderRadius: 3,
+                      bgcolor: isActive ? "rgba(94, 234, 212, 0.16)" : "transparent",
+                      color: isActive ? "#99F6E4" : "#D1FAE5",
+                      border: isActive ? "1px solid rgba(94, 234, 212, 0.28)" : "1px solid transparent",
+                      "&:hover": { bgcolor: "rgba(255,255,255,0.06)" },
+                    }}
+                  >
+                    <ListItemIcon sx={{ color: "inherit", minWidth: 38 }}>
+                      {item.icon}
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={item.text}
+                      primaryTypographyProps={{ fontSize: 14.5, fontWeight: isActive ? 800 : 600 }}
+                    />
+                  </ListItemButton>
+                )}
+              </NavLink>
+            ))}
+          </Box>
         ))}
       </List>
 
-      {/* User Profile & Logout */}
-
-      <Box
-        sx={{
-          mt: "auto",
-          p: 2,
-        }}
-      >
-        <Divider
+      <Box sx={{ p: 2 }}>
+        <Box
           sx={{
-            bgcolor: "#334155",
-            mb: 2,
-          }}
-        />
-
-        <Box 
-          sx={{ 
-            display: "flex", 
-            alignItems: "center", 
-            bgcolor: "rgba(255,255,255,0.05)",
-            borderRadius: 3,
-            p: 1.5,
+            display: "flex",
+            alignItems: "center",
+            bgcolor: "rgba(255,255,255,0.06)",
+            borderRadius: 4,
+            p: 1.4,
           }}
         >
-          <Avatar 
-            onClick={handleAvatarClick}
-            sx={{ 
-              width: 40, 
-              height: 40, 
-              bgcolor: currentAvatar.bg,
-              mr: 1.5,
-              cursor: "pointer",
-              transition: "transform 0.2s",
-              "&:hover": { transform: "scale(1.1)" }
-            }}
-          >
-            {currentAvatar.text}
+          <Avatar sx={{ width: 40, height: 40, bgcolor: "#14B8A6", mr: 1.5, fontWeight: 800 }}>
+            {(user?.full_name || "U").charAt(0).toUpperCase()}
           </Avatar>
-          
-          <Menu
-            anchorEl={avatarAnchorEl}
-            open={Boolean(avatarAnchorEl)}
-            onClose={handleAvatarClose}
-            anchorOrigin={{
-              vertical: 'top',
-              horizontal: 'left',
-            }}
-            transformOrigin={{
-              vertical: 'bottom',
-              horizontal: 'left',
-            }}
-            sx={{ 
-              mt: -1,
-              "& .MuiPaper-root": {
-                bgcolor: "#1E293B",
-                color: "#fff",
-              }
-            }}
-          >
-            {avatarOptions.map((avatar) => (
-              <MenuItem 
-                key={avatar.id} 
-                onClick={() => handleAvatarSelect(avatar)}
-                sx={{ display: 'flex', gap: 2, alignItems: 'center' }}
-              >
-                <Avatar sx={{ width: 32, height: 32, bgcolor: avatar.bg }}>
-                  {avatar.text}
-                </Avatar>
-                <Typography variant="body2">Avatar {avatar.id}</Typography>
-              </MenuItem>
-            ))}
-          </Menu>
-          
           <Box sx={{ flexGrow: 1, overflow: "hidden" }}>
-            <Typography variant="subtitle2" noWrap sx={{ fontWeight: 600, color: "#fff" }}>
-              User Name
+            <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: "#ECFDF8" }}>
+              {user?.full_name || "Student"}
             </Typography>
-            <Typography variant="caption" noWrap sx={{ color: "#94A3B8" }}>
-              user@example.com
+            <Typography variant="caption" noWrap sx={{ color: "#A7C4BC" }}>
+              {user?.email || ""}
             </Typography>
           </Box>
-
           <IconButton
+            aria-label="Logout"
+            onClick={handleLogout}
             sx={{
-              color: "#94A3B8",
-              "&:hover": {
-                color: "#fff",
-                bgcolor: "#DC2626",
-              },
+              color: "#A7C4BC",
+              "&:hover": { color: "#fff", bgcolor: "rgba(220, 38, 38, 0.35)" },
             }}
           >
             <Logout fontSize="small" />

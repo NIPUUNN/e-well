@@ -1,14 +1,12 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../api";
 import {
   Box,
   Typography,
   Grid,
-  Card,
   CardContent,
   Button,
-  CircularProgress,
   List,
   ListItem,
   ListItemText,
@@ -19,8 +17,10 @@ import {
   IconButton,
 } from "@mui/material";
 import { EventAvailable, CheckCircleOutline, CancelOutlined } from "@mui/icons-material";
-
-const API_URL = "http://localhost:5000/api/appointments";
+import PageHeader from "../components/PageHeader";
+import SoftCard from "../components/SoftCard";
+import FeedbackToast from "../components/FeedbackToast";
+import { ListSkeleton } from "../components/PageLoader";
 
 export default function Appointments() {
   const navigate = useNavigate();
@@ -28,22 +28,18 @@ export default function Appointments() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-  // Form states
   const [doctorName, setDoctorName] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [notes, setNotes] = useState("");
+  const [toast, setToast] = useState({ open: false, message: "", severity: "success" });
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date().toLocaleDateString("en-CA");
 
   const fetchAppointments = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      const response = await axios.get(API_URL, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await api.get("/appointments");
       if (response.data.success) {
         setAppointments(response.data.appointments);
       }
@@ -55,7 +51,6 @@ export default function Appointments() {
       }
       const errorMsg = err.response?.data?.message || err.message;
       setError(`Failed to load appointments: ${errorMsg}`);
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -71,16 +66,12 @@ export default function Appointments() {
 
     try {
       setSubmitting(true);
-      const token = localStorage.getItem("token");
-      await axios.post(
-        API_URL,
-        { doctor_name: doctorName, date, time, notes },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await api.post("/appointments", { doctor_name: doctorName, date, time, notes });
       setDoctorName("");
       setDate("");
       setTime("");
       setNotes("");
+      setToast({ open: true, message: "Appointment saved.", severity: "success" });
       fetchAppointments();
     } catch (err) {
       if (err.response?.status === 401) {
@@ -89,8 +80,7 @@ export default function Appointments() {
         return;
       }
       const errorMsg = err.response?.data?.message || err.message;
-      alert(`Failed to add appointment: ${errorMsg}`);
-      console.error(err);
+      setToast({ open: true, message: `Could not save appointment: ${errorMsg}`, severity: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -98,55 +88,53 @@ export default function Appointments() {
 
   const handleUpdateStatus = async (id, status) => {
     try {
-      const token = localStorage.getItem("token");
-      await axios.patch(
-        `${API_URL}/${id}`,
-        { status },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await api.patch(`/appointments/${id}`, { status });
+      setToast({
+        open: true,
+        message: status === "Completed" ? "Visit marked complete." : "Appointment cancelled.",
+        severity: "success",
+      });
       fetchAppointments();
     } catch (err) {
       const errorMsg = err.response?.data?.message || err.message;
-      alert(`Failed to update appointment: ${errorMsg}`);
+      setToast({ open: true, message: `Could not update appointment: ${errorMsg}`, severity: "error" });
     }
   };
 
   const isPast = (dateStr) => {
     const d = new Date(dateStr);
     d.setHours(0, 0, 0, 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return d <= today;
+    const todayDate = new Date();
+    todayDate.setHours(0, 0, 0, 0);
+    return d < todayDate;
   };
 
   const getStatusColor = (status) => {
-    switch(status) {
-      case 'Completed': return 'success';
-      case 'Cancelled': return 'error';
-      default: return 'primary'; // Upcoming
+    switch (status) {
+      case "Completed": return "success";
+      case "Cancelled": return "error";
+      default: return "primary";
     }
   };
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        Appointments
-      </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-        Schedule and track your health and wellness visits.
-      </Typography>
+    <Box>
+      <PageHeader
+        title="Appointments"
+        subtitle="Schedule and track campus health and counseling visits."
+        icon={<EventAvailable />}
+      />
 
-      <Grid container spacing={4}>
-        {/* Log Appointment Form */}
+      <Grid container spacing={3}>
         <Grid item xs={12} md={5}>
-          <Card elevation={3} sx={{ borderRadius: 3 }}>
+          <SoftCard>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                New Appointment
+                New appointment
               </Typography>
               <Box component="form" onSubmit={handleCreateAppointment} sx={{ mt: 2 }}>
                 <TextField
-                  label="Doctor / Specialist Name"
+                  label="Doctor / specialist name"
                   fullWidth
                   required
                   margin="normal"
@@ -175,7 +163,7 @@ export default function Appointments() {
                   onChange={(e) => setTime(e.target.value)}
                 />
                 <TextField
-                  label="Notes (Optional)"
+                  label="Notes (optional)"
                   fullWidth
                   multiline
                   rows={3}
@@ -192,46 +180,43 @@ export default function Appointments() {
                   size="large"
                   startIcon={<EventAvailable />}
                   disabled={submitting || !doctorName || !date || !time}
-                  sx={{ mt: 3, py: 1.5, borderRadius: 2 }}
+                  sx={{ mt: 3, py: 1.5 }}
                 >
                   Schedule
                 </Button>
               </Box>
             </CardContent>
-          </Card>
+          </SoftCard>
         </Grid>
 
-        {/* Appointments List */}
         <Grid item xs={12} md={7}>
-          <Card elevation={3} sx={{ borderRadius: 3, height: "100%", display: "flex", flexDirection: "column" }}>
+          <SoftCard sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <CardContent sx={{ flexGrow: 1 }}>
               <Typography variant="h6" gutterBottom>
-                Your Appointments
+                Your appointments
               </Typography>
-              
+
               {loading ? (
-                <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
-                  <CircularProgress />
-                </Box>
+                <ListSkeleton />
               ) : error ? (
                 <Typography color="error">{error}</Typography>
               ) : appointments.length === 0 ? (
-                <Typography color="text.secondary">No appointments scheduled.</Typography>
+                <Typography color="text.secondary">No appointments yet. Book a visit if you need campus care.</Typography>
               ) : (
-                <Paper variant="outlined" sx={{ maxHeight: 500, overflow: "auto", borderRadius: 2, mt: 2 }}>
+                <Paper variant="outlined" sx={{ maxHeight: 500, overflow: "auto", borderRadius: 3, mt: 2 }}>
                   <List>
                     {appointments.map((appt, index) => (
                       <div key={appt.id || index}>
                         <ListItem
                           secondaryAction={
-                            appt.status === 'Upcoming' && (
+                            appt.status === "Upcoming" && (
                               <Box>
                                 {isPast(appt.date) && (
-                                  <IconButton edge="end" color="success" onClick={() => handleUpdateStatus(appt.id, 'Completed')} title="Mark Completed">
+                                  <IconButton edge="end" color="success" onClick={() => handleUpdateStatus(appt.id, "Completed")} title="Mark Completed">
                                     <CheckCircleOutline />
                                   </IconButton>
                                 )}
-                                <IconButton edge="end" color="error" onClick={() => handleUpdateStatus(appt.id, 'Cancelled')} title="Cancel">
+                                <IconButton edge="end" color="error" onClick={() => handleUpdateStatus(appt.id, "Cancelled")} title="Cancel">
                                   <CancelOutlined />
                                 </IconButton>
                               </Box>
@@ -240,7 +225,7 @@ export default function Appointments() {
                         >
                           <ListItemText
                             primary={
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                                 <Typography variant="subtitle1" fontWeight="bold">
                                   {appt.doctor_name}
                                 </Typography>
@@ -268,9 +253,16 @@ export default function Appointments() {
                 </Paper>
               )}
             </CardContent>
-          </Card>
+          </SoftCard>
         </Grid>
       </Grid>
+
+      <FeedbackToast
+        open={toast.open}
+        message={toast.message}
+        severity={toast.severity}
+        onClose={() => setToast((previous) => ({ ...previous, open: false }))}
+      />
     </Box>
   );
 }

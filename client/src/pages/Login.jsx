@@ -1,119 +1,71 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import axios from "axios";
+import { Alert, Box, Button, TextField, Typography } from "@mui/material";
+import api from "../api";
+import AuthScreen from "../components/AuthScreen";
 
 function Login() {
   const navigate = useNavigate();
-
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
     try {
-      const res = await axios.post(
-        "http://localhost:5000/api/auth/login",
-        form
-      );
-
+      const res = await api.post("/auth/login", form);
       localStorage.setItem("token", res.data.token);
-
-      alert("Login Successful!");
-
+      if (res.data.user) {
+        localStorage.setItem("user", JSON.stringify(res.data.user));
+      }
       navigate("/dashboard");
     } catch (err) {
-    console.log(err);
-
-    if (err.response) {
-        alert(JSON.stringify(err.response.data));
-    } else {
-        alert(err.message);
+      setError(err.response?.data?.message || err.message || "Unable to log in");
+    } finally {
+      setLoading(false);
     }
-}
   };
 
   return (
-    <div style={styles.container}>
-      <form style={styles.form} onSubmit={handleSubmit}>
-        <h1>E-Well Login</h1>
-
-        <input
+    <AuthScreen title="Welcome back" subtitle="Log in to continue today's wellness check-ins.">
+      <Box component="form" onSubmit={handleSubmit}>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <TextField
+          fullWidth
+          label="Email"
           type="email"
           name="email"
-          placeholder="Enter Email"
           value={form.email}
           onChange={handleChange}
-          style={styles.input}
           required
+          sx={{ mb: 2 }}
         />
-
-        <input
+        <TextField
+          fullWidth
+          label="Password"
           type="password"
           name="password"
-          placeholder="Enter Password"
           value={form.password}
           onChange={handleChange}
-          style={styles.input}
           required
+          sx={{ mb: 3 }}
         />
-
-        <button type="submit" style={styles.button}>
-          Login
-        </button>
-
-        <p>
-          Don't have an account?{" "}
-          <Link to="/register">Register</Link>
-        </p>
-      </form>
-    </div>
+        <Button type="submit" variant="contained" fullWidth size="large" disabled={loading} sx={{ mb: 2, py: 1.2 }}>
+          {loading ? "Signing in..." : "Continue to E-WELL"}
+        </Button>
+        <Typography color="text.secondary">
+          New here? <Link to="/register" style={{ color: "#0F766E", fontWeight: 800 }}>Create an account</Link>
+        </Typography>
+      </Box>
+    </AuthScreen>
   );
 }
-
-const styles = {
-  container: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    height: "100vh",
-    background: "#f4f4f4",
-  },
-
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    width: "350px",
-    padding: "30px",
-    background: "#fff",
-    borderRadius: "10px",
-    boxShadow: "0 0 10px rgba(0,0,0,0.2)",
-  },
-
-  input: {
-    padding: "12px",
-    margin: "10px 0",
-    fontSize: "16px",
-  },
-
-  button: {
-    padding: "12px",
-    background: "#4CAF50",
-    color: "#fff",
-    border: "none",
-    fontSize: "16px",
-    cursor: "pointer",
-    borderRadius: "5px",
-  },
-};
 
 export default Login;

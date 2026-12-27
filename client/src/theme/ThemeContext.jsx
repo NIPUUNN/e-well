@@ -1,16 +1,20 @@
-import React, { createContext, useState, useMemo, useContext } from 'react';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-import CssBaseline from '@mui/material/CssBaseline';
+import React, { createContext, useState, useMemo, useContext } from "react";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
+import CssBaseline from "@mui/material/CssBaseline";
 
 const ThemeContext = createContext();
 
 export const useThemeContext = () => useContext(ThemeContext);
 
 export const CustomThemeProvider = ({ children }) => {
-  const [mode, setMode] = useState('light');
+  const [mode, setMode] = useState(() => localStorage.getItem("ewell_theme") || "light");
 
   const toggleColorMode = () => {
-    setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
+    setMode((prevMode) => {
+      const nextMode = prevMode === "light" ? "dark" : "light";
+      localStorage.setItem("ewell_theme", nextMode);
+      return nextMode;
+    });
   };
 
   const theme = useMemo(
@@ -18,27 +22,55 @@ export const CustomThemeProvider = ({ children }) => {
       createTheme({
         palette: {
           mode,
-          ...(mode === 'light'
+          ...(mode === "light"
             ? {
-                primary: { main: '#2563EB' },
-                secondary: { main: '#10B981' },
-                background: { default: '#F8FAFC', paper: '#FFFFFF' },
-                text: { primary: '#1E293B', secondary: '#64748B' },
+                primary: { main: "#0F766E", dark: "#115E59", light: "#5EEAD4" },
+                secondary: { main: "#D97706" },
+                success: { main: "#15803D" },
+                background: { default: "#F3F7F4", paper: "#FFFFFF" },
+                text: { primary: "#16332E", secondary: "#5B726C" },
+                divider: "#D7E4DE",
               }
             : {
-                primary: { main: '#60A5FA' },
-                secondary: { main: '#34D399' },
-                background: { default: '#0F172A', paper: '#1E293B' },
-                text: { primary: '#F8FAFC', secondary: '#94A3B8' },
+                primary: { main: "#5EEAD4", dark: "#2DD4BF", light: "#99F6E4" },
+                secondary: { main: "#FBBF24" },
+                background: { default: "#0B1F1C", paper: "#12302B" },
+                text: { primary: "#ECFDF8", secondary: "#A7C4BC" },
+                divider: "#23443E",
               }),
         },
-        shape: { borderRadius: 16 },
+        shape: { borderRadius: 18 },
         typography: {
-          fontFamily: "'Poppins', sans-serif",
-          h4: { fontWeight: 700 },
-          h5: { fontWeight: 600 },
-          h6: { fontWeight: 600 },
-          button: { textTransform: 'none', fontWeight: 600 },
+          fontFamily: "'Nunito', 'Plus Jakarta Sans', sans-serif",
+          h3: { fontFamily: "'Fraunces', serif", fontWeight: 600 },
+          h4: { fontFamily: "'Fraunces', serif", fontWeight: 600 },
+          h5: { fontWeight: 700 },
+          h6: { fontWeight: 700 },
+          button: { textTransform: "none", fontWeight: 700 },
+        },
+        components: {
+          MuiPaper: {
+            styleOverrides: {
+              root: {
+                backgroundImage: "none",
+              },
+            },
+          },
+          MuiButton: {
+            styleOverrides: {
+              root: {
+                borderRadius: 999,
+                paddingInline: 18,
+              },
+            },
+          },
+          MuiCard: {
+            styleOverrides: {
+              root: {
+                borderRadius: 22,
+              },
+            },
+          },
         },
       }),
     [mode]

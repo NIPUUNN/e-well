@@ -1,0 +1,16 @@
+{
+  "name": "E-WELL",
+  "short_name": "E-WELL",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F3D38",
+  "theme_color": "#0F766E",
+  "description": "Engineering wellness tracker for students.",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../api";
 import {
   Box,
   Typography,
-  Card,
   CardContent,
   Grid,
   TextField,
@@ -12,10 +11,16 @@ import {
   CircularProgress,
   Avatar,
   Divider,
+  MenuItem,
+  FormControlLabel,
+  Switch,
 } from "@mui/material";
 import { Person, Save, Edit } from "@mui/icons-material";
-
-const API_URL = "http://localhost:5000/api/profile";
+import PageHeader from "../components/PageHeader";
+import SoftCard from "../components/SoftCard";
+import FeedbackToast from "../components/FeedbackToast";
+import PageLoader from "../components/PageLoader";
+import { clearCampusOverview } from "../campusCache";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -23,6 +28,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState(null);
+  const [toast, setToast] = useState({ open: false, message: "", severity: "success" });
 
   const [profileData, setProfileData] = useState({
     full_name: "",
@@ -31,25 +37,31 @@ export default function Profile() {
     height: "",
     weight: "",
     fitness_goals: "",
+    department: "",
+    buddy_email: "",
+    late_night_mode: true,
   });
+  const [savedProfile, setSavedProfile] = useState(null);
 
   const fetchProfile = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      const response = await axios.get(API_URL, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await api.get("/profile");
       if (response.data.success) {
-        const { full_name, email, age, height, weight, fitness_goals } = response.data.profile;
-        setProfileData({
+        const { full_name, email, age, height, weight, fitness_goals, department, buddy_email, late_night_mode } = response.data.profile;
+        const nextProfile = {
           full_name: full_name || "",
           email: email || "",
           age: age || "",
           height: height || "",
           weight: weight || "",
           fitness_goals: fitness_goals || "",
-        });
+          department: department || "",
+          buddy_email: buddy_email || "",
+          late_night_mode: late_night_mode !== false,
+        };
+        setProfileData(nextProfile);
+        setSavedProfile(nextProfile);
       }
     } catch (err) {
       if (err.response?.status === 401) {
@@ -72,22 +84,36 @@ export default function Profile() {
     e.preventDefault();
     try {
       setSaving(true);
-      const token = localStorage.getItem("token");
-      const response = await axios.post(
-        API_URL,
-        {
-          age: profileData.age,
-          height: profileData.height,
-          weight: profileData.weight,
-          fitness_goals: profileData.fitness_goals,
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const response = await api.post("/profile", {
+        age: profileData.age,
+        height: profileData.height,
+        weight: profileData.weight,
+        fitness_goals: profileData.fitness_goals,
+        department: profileData.department,
+        buddy_email: profileData.buddy_email,
+        late_night_mode: profileData.late_night_mode,
+      });
       if (response.data.success) {
+        const { full_name, email, age, height, weight, fitness_goals, department, buddy_email, late_night_mode } = response.data.profile;
+        const nextProfile = {
+          full_name: full_name || "",
+          email: email || "",
+          age: age || "",
+          height: height || "",
+          weight: weight || "",
+          fitness_goals: fitness_goals || "",
+          department: department || "",
+          buddy_email: buddy_email || "",
+          late_night_mode: late_night_mode !== false,
+        };
+        setProfileData(nextProfile);
+        setSavedProfile(nextProfile);
         setEditing(false);
+        clearCampusOverview();
+        setToast({ open: true, message: "Profile saved.", severity: "success" });
       }
     } catch (err) {
-      alert("Failed to save profile");
+      setToast({ open: true, message: "Could not save profile. Please try again.", severity: "error" });
       console.error(err);
     } finally {
       setSaving(false);
@@ -102,11 +128,7 @@ export default function Profile() {
   };
 
   if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoader />;
   }
 
   if (error) {
@@ -114,15 +136,14 @@ export default function Profile() {
   }
 
   return (
-    <Box sx={{ p: 3, maxWidth: 800, mx: "auto" }}>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        User Profile
-      </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-        Manage your personal information and wellness metrics.
-      </Typography>
+    <Box sx={{ maxWidth: 800, mx: "auto" }}>
+      <PageHeader
+        title="Profile"
+        subtitle="Keep your wellness details, buddy, and late-night mode up to date."
+        icon={<Person />}
+      />
 
-      <Card elevation={3} sx={{ borderRadius: 3 }}>
+      <SoftCard>
         <CardContent sx={{ p: 4 }}>
           {/* Header section */}
           <Box sx={{ display: "flex", alignItems: "center", mb: 4 }}>
@@ -201,11 +222,56 @@ export default function Profile() {
                   placeholder="E.g., Drink more water, improve sleep quality, exercise 3 times a week..."
                 />
               </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  select
+                  fullWidth
+                  label="Department"
+                  name="department"
+                  value={profileData.department}
+                  onChange={handleChange}
+                  disabled={!editing}
+                >
+                  {["CSE", "ISE", "ECE", "EEE", "ME", "CIVIL", "AIML"].map((dept) => (
+                    <MenuItem key={dept} value={dept}>{dept}</MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  fullWidth
+                  label="Trusted buddy email"
+                  name="buddy_email"
+                  value={profileData.buddy_email}
+                  onChange={handleChange}
+                  disabled={!editing}
+                  placeholder="friend@college.edu"
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={Boolean(profileData.late_night_mode)}
+                      onChange={(e) => setProfileData({ ...profileData, late_night_mode: e.target.checked })}
+                      disabled={!editing}
+                    />
+                  }
+                  label="Enable late-night hostel mode after 11 PM"
+                />
+              </Grid>
             </Grid>
 
             {editing && (
               <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 4, gap: 2 }}>
-                <Button variant="text" onClick={() => setEditing(false)} disabled={saving}>
+                <Button
+                  variant="text"
+                  onClick={() => {
+                    if (savedProfile) setProfileData(savedProfile);
+                    setEditing(false);
+                  }}
+                  disabled={saving}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" variant="contained" color="primary" disabled={saving} startIcon={saving ? <CircularProgress size={20} /> : <Save />}>
@@ -215,7 +281,14 @@ export default function Profile() {
             )}
           </Box>
         </CardContent>
-      </Card>
+      </SoftCard>
+
+      <FeedbackToast
+        open={toast.open}
+        message={toast.message}
+        severity={toast.severity}
+        onClose={() => setToast((previous) => ({ ...previous, open: false }))}
+      />
     </Box>
   );
 }

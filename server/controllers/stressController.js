@@ -1,4 +1,3 @@
-
 const stressModel = require("../models/stressModel");
 
 const allowedTriggers = [
@@ -12,7 +11,8 @@ const allowedTriggers = [
 
 const logStress = async (req, res) => {
   try {
-    const { level, triggers = [] } = req.body;
+    const level = Number(req.body.level);
+    const triggers = req.body.triggers || [];
     const userId = req.user.id;
 
     if (!Number.isInteger(level) || level < 1 || level > 10) {
@@ -26,8 +26,7 @@ const logStress = async (req, res) => {
       !Array.isArray(triggers) ||
       !triggers.every(
         (trigger) =>
-          typeof trigger === "string" &&
-          allowedTriggers.includes(trigger)
+          typeof trigger === "string" && allowedTriggers.includes(trigger)
       )
     ) {
       return res.status(400).json({
@@ -36,11 +35,7 @@ const logStress = async (req, res) => {
       });
     }
 
-    const entry = await stressModel.createStressEntry(
-      userId,
-      level,
-      triggers
-    );
+    const entry = await stressModel.createStressEntry(userId, level, triggers);
 
     return res.status(201).json({
       success: true,

@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../api";
 import {
   Box,
   Typography,
   Grid,
-  Card,
   CardContent,
   Button,
   CircularProgress,
@@ -16,9 +15,12 @@ import {
   Divider,
 } from "@mui/material";
 import { LocalDrink, AddCircleOutline } from "@mui/icons-material";
+import PageHeader from "../components/PageHeader";
+import SoftCard from "../components/SoftCard";
+import FeedbackToast from "../components/FeedbackToast";
+import { ListSkeleton } from "../components/PageLoader";
 
-const API_URL = "http://localhost:5000/api/water";
-const DAILY_GOAL = 8; // 8 glasses a day
+const DAILY_GOAL = 8;
 
 export default function WaterTracker() {
   const navigate = useNavigate();
@@ -26,14 +28,12 @@ export default function WaterTracker() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [toast, setToast] = useState({ open: false, message: "", severity: "success" });
 
   const fetchWater = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      const response = await axios.get(API_URL, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await api.get("/water");
       if (response.data.success) {
         setHistory(response.data.waterHistory);
       }
@@ -45,7 +45,6 @@ export default function WaterTracker() {
       }
       const errorMsg = err.response?.data?.message || err.message;
       setError(`Failed to load water history: ${errorMsg}`);
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -58,12 +57,8 @@ export default function WaterTracker() {
   const handleLogWater = async () => {
     try {
       setSubmitting(true);
-      const token = localStorage.getItem("token");
-      await axios.post(
-        API_URL,
-        { amount: 1 }, // 1 glass
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await api.post("/water", { amount: 1 });
+      setToast({ open: true, message: "Glass added. Keep sipping.", severity: "success" });
       fetchWater();
     } catch (err) {
       if (err.response?.status === 401) {
@@ -72,52 +67,45 @@ export default function WaterTracker() {
         return;
       }
       const errorMsg = err.response?.data?.message || err.message;
-      alert(`Failed to log water: ${errorMsg}`);
-      console.error(err);
+      setToast({ open: true, message: `Could not add water: ${errorMsg}`, severity: "error" });
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Calculate today's total
   const today = new Date().setHours(0, 0, 0, 0);
   const todaysWater = history.filter((entry) => {
     const entryDate = new Date(entry.created_at).setHours(0, 0, 0, 0);
     return entryDate === today;
   });
-  
+
   const totalGlassesToday = todaysWater.reduce((sum, entry) => sum + entry.amount, 0);
   const progress = Math.min((totalGlassesToday / DAILY_GOAL) * 100, 100);
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        Water Tracker
-      </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-        Stay hydrated! Track your daily water intake.
-      </Typography>
+    <Box>
+      <PageHeader title="Water" subtitle="Small sips keep energy steadier between classes." icon={<LocalDrink />} />
 
-      <Grid container spacing={4}>
+      <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
-          <Card elevation={3} sx={{ borderRadius: 3, textAlign: 'center', p: 2 }}>
+          <SoftCard sx={{ textAlign: "center", p: 2 }}>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Daily Goal: {DAILY_GOAL} Glasses
+                Daily goal: {DAILY_GOAL} glasses
               </Typography>
-              
-              <Box sx={{ position: 'relative', display: 'inline-flex', mt: 3, mb: 3 }}>
-                <CircularProgress variant="determinate" value={progress} size={150} thickness={4} color="info" />
+
+              <Box sx={{ position: "relative", display: "inline-flex", mt: 3, mb: 3 }}>
+                <CircularProgress variant="determinate" value={progress} size={150} thickness={4} color="primary" />
                 <Box
                   sx={{
                     top: 0,
                     left: 0,
                     bottom: 0,
                     right: 0,
-                    position: 'absolute',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    position: "absolute",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
                   <Typography variant="h4" component="div" color="text.secondary" fontWeight="bold">
@@ -129,44 +117,42 @@ export default function WaterTracker() {
               <Box sx={{ mt: 2 }}>
                 <Button
                   variant="contained"
-                  color="info"
+                  color="primary"
                   size="large"
                   startIcon={<AddCircleOutline />}
                   onClick={handleLogWater}
                   disabled={submitting}
-                  sx={{ py: 1.5, px: 4, borderRadius: 2 }}
+                  sx={{ py: 1.5, px: 4 }}
                 >
-                  Add 1 Glass
+                  Add 1 glass
                 </Button>
               </Box>
             </CardContent>
-          </Card>
+          </SoftCard>
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Card elevation={3} sx={{ borderRadius: 3, height: "100%" }}>
+          <SoftCard sx={{ height: "100%" }}>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Recent History
+                Recent history
               </Typography>
               {loading ? (
-                <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
-                  <CircularProgress />
-                </Box>
+                <ListSkeleton />
               ) : error ? (
                 <Typography color="error">{error}</Typography>
               ) : history.length === 0 ? (
-                <Typography color="text.secondary">No water logged yet.</Typography>
+                <Typography color="text.secondary">No water logged yet. Add your first glass to start today's goal.</Typography>
               ) : (
-                <Paper variant="outlined" sx={{ maxHeight: 300, overflow: "auto", borderRadius: 2 }}>
+                <Paper variant="outlined" sx={{ maxHeight: 300, overflow: "auto", borderRadius: 3 }}>
                   <List>
                     {history.map((entry, index) => (
                       <div key={entry.id || index}>
                         <ListItem>
                           <ListItemText
                             primary={
-                              <Typography variant="subtitle1" fontWeight="bold" sx={{ display: 'flex', alignItems: 'center' }}>
-                                <LocalDrink fontSize="small" sx={{ mr: 1, color: '#0288d1' }} />
+                              <Typography variant="subtitle1" fontWeight="bold" sx={{ display: "flex", alignItems: "center" }}>
+                                <LocalDrink fontSize="small" sx={{ mr: 1, color: "primary.main" }} />
                                 {entry.amount} {entry.amount > 1 ? "Glasses" : "Glass"}
                               </Typography>
                             }
@@ -180,9 +166,16 @@ export default function WaterTracker() {
                 </Paper>
               )}
             </CardContent>
-          </Card>
+          </SoftCard>
         </Grid>
       </Grid>
+
+      <FeedbackToast
+        open={toast.open}
+        message={toast.message}
+        severity={toast.severity}
+        onClose={() => setToast((previous) => ({ ...previous, open: false }))}
+      />
     </Box>
   );
 }

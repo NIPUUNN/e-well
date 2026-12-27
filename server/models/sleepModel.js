@@ -19,7 +19,8 @@ const getSleepHistoryByUser = async (user_id) => {
     SELECT *
     FROM sleep_entries
     WHERE user_id = $1
-    ORDER BY created_at DESC;
+    ORDER BY created_at DESC
+    LIMIT 60;
     `,
     [user_id]
   );

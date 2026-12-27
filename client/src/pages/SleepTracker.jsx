@@ -1,14 +1,12 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../api";
 import {
   Box,
   Typography,
   Grid,
-  Card,
   CardContent,
   Button,
-  CircularProgress,
   List,
   ListItem,
   ListItemText,
@@ -16,8 +14,14 @@ import {
   Divider,
   TextField,
   MenuItem,
+  Chip,
+  Stack,
 } from "@mui/material";
 import { Bedtime } from "@mui/icons-material";
+import PageHeader from "../components/PageHeader";
+import SoftCard from "../components/SoftCard";
+import FeedbackToast from "../components/FeedbackToast";
+import { ListSkeleton } from "../components/PageLoader";
 import {
   BarChart,
   Bar,
@@ -28,9 +32,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const API_URL = "http://localhost:5000/api/sleep";
-
 const QUALITIES = ["Poor", "Fair", "Good", "Excellent"];
+const HOUR_CHIPS = ["6", "6.5", "7", "7.5", "8", "8.5"];
 
 export default function SleepTracker() {
   const navigate = useNavigate();
@@ -38,18 +41,14 @@ export default function SleepTracker() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-  // Form states
   const [hours, setHours] = useState("");
   const [quality, setQuality] = useState("");
+  const [toast, setToast] = useState({ open: false, message: "", severity: "success" });
 
   const fetchSleep = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      const response = await axios.get(API_URL, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await api.get("/sleep");
       if (response.data.success) {
         setHistory(response.data.sleepHistory);
       }
@@ -61,7 +60,6 @@ export default function SleepTracker() {
       }
       const errorMsg = err.response?.data?.message || err.message;
       setError(`Failed to load sleep history: ${errorMsg}`);
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -77,14 +75,10 @@ export default function SleepTracker() {
 
     try {
       setSubmitting(true);
-      const token = localStorage.getItem("token");
-      await axios.post(
-        API_URL,
-        { hours: parseFloat(hours), quality },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await api.post("/sleep", { hours: parseFloat(hours), quality });
       setHours("");
       setQuality("");
+      setToast({ open: true, message: "Sleep saved for today.", severity: "success" });
       fetchSleep();
     } catch (err) {
       if (err.response?.status === 401) {
@@ -93,42 +87,53 @@ export default function SleepTracker() {
         return;
       }
       const errorMsg = err.response?.data?.message || err.message;
-      alert(`Failed to log sleep: ${errorMsg}`);
-      console.error(err);
+      setToast({ open: true, message: `Could not save sleep: ${errorMsg}`, severity: "error" });
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Prepare data for chart (reverse to chronological order if it's descending from API)
-  const chartData = [...history].reverse().slice(-7).map(entry => {
+  const chartData = [...history].reverse().slice(-7).map((entry) => {
     const dateObj = new Date(entry.created_at);
     return {
       date: `${dateObj.getMonth() + 1}/${dateObj.getDate()}`,
-      hours: parseFloat(entry.hours)
+      hours: parseFloat(entry.hours),
     };
   });
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        Sleep Tracker
-      </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-        Monitor your sleep patterns and quality to improve your well-being.
-      </Typography>
+    <Box>
+      <PageHeader
+        title="Sleep"
+        subtitle="Protect rest during study weeks and hostel nights."
+        icon={<Bedtime />}
+      />
 
-      <Grid container spacing={4}>
-        {/* Log Sleep Form */}
+      <Grid container spacing={3}>
         <Grid item xs={12} md={5}>
-          <Card elevation={3} sx={{ borderRadius: 3 }}>
+          <SoftCard>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Log Sleep
+                Log last night
               </Typography>
               <Box component="form" onSubmit={handleLogSleep} sx={{ mt: 2 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  Quick hours
+                </Typography>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1 }}>
+                  {HOUR_CHIPS.map((value) => (
+                    <Chip
+                      key={value}
+                      label={`${value}h`}
+                      clickable
+                      color={hours === value ? "primary" : "default"}
+                      variant={hours === value ? "filled" : "outlined"}
+                      onClick={() => setHours(value)}
+                    />
+                  ))}
+                </Stack>
                 <TextField
-                  label="Hours Slept"
+                  label="Hours slept"
                   type="number"
                   fullWidth
                   required
@@ -139,7 +144,7 @@ export default function SleepTracker() {
                 />
                 <TextField
                   select
-                  label="Sleep Quality"
+                  label="Sleep quality"
                   fullWidth
                   required
                   margin="normal"
@@ -161,31 +166,28 @@ export default function SleepTracker() {
                   size="large"
                   startIcon={<Bedtime />}
                   disabled={submitting || !hours || !quality}
-                  sx={{ mt: 3, py: 1.5, borderRadius: 2 }}
+                  sx={{ mt: 3, py: 1.5 }}
                 >
-                  Save Entry
+                  Save sleep
                 </Button>
               </Box>
             </CardContent>
-          </Card>
+          </SoftCard>
         </Grid>
 
-        {/* Sleep Chart & History */}
         <Grid item xs={12} md={7}>
-          <Card elevation={3} sx={{ borderRadius: 3, height: "100%", display: "flex", flexDirection: "column" }}>
+          <SoftCard sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <CardContent sx={{ flexGrow: 1 }}>
               <Typography variant="h6" gutterBottom>
-                Recent Sleep (Last 7 Logs)
+                Recent sleep
               </Typography>
-              
+
               {loading ? (
-                <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
-                  <CircularProgress />
-                </Box>
+                <ListSkeleton />
               ) : error ? (
                 <Typography color="error">{error}</Typography>
               ) : history.length === 0 ? (
-                <Typography color="text.secondary">No sleep logged yet.</Typography>
+                <Typography color="text.secondary">No sleep logged yet. Add last night's hours to start your rest history.</Typography>
               ) : (
                 <>
                   <Box sx={{ height: 250, mt: 2, mb: 4 }}>
@@ -194,8 +196,8 @@ export default function SleepTracker() {
                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="date" />
                         <YAxis />
-                        <Tooltip cursor={{fill: 'rgba(0,0,0,0.05)'}} />
-                        <Bar dataKey="hours" fill="#3f51b5" radius={[4, 4, 0, 0]} />
+                        <Tooltip cursor={{ fill: "rgba(0,0,0,0.05)" }} />
+                        <Bar dataKey="hours" fill="#0F766E" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </Box>
@@ -203,7 +205,7 @@ export default function SleepTracker() {
                   <Typography variant="subtitle1" gutterBottom fontWeight="bold">
                     History
                   </Typography>
-                  <Paper variant="outlined" sx={{ maxHeight: 200, overflow: "auto", borderRadius: 2 }}>
+                  <Paper variant="outlined" sx={{ maxHeight: 200, overflow: "auto", borderRadius: 3 }}>
                     <List>
                       {history.map((entry, index) => (
                         <div key={entry.id || index}>
@@ -211,7 +213,7 @@ export default function SleepTracker() {
                             <ListItemText
                               primary={
                                 <Typography variant="subtitle1" fontWeight="bold">
-                                  {entry.hours} Hours ({entry.quality})
+                                  {entry.hours} hours ({entry.quality})
                                 </Typography>
                               }
                               secondary={new Date(entry.created_at).toLocaleString()}
@@ -225,9 +227,16 @@ export default function SleepTracker() {
                 </>
               )}
             </CardContent>
-          </Card>
+          </SoftCard>
         </Grid>
       </Grid>
+
+      <FeedbackToast
+        open={toast.open}
+        message={toast.message}
+        severity={toast.severity}
+        onClose={() => setToast((previous) => ({ ...previous, open: false }))}
+      />
     </Box>
   );
 }

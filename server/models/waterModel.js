@@ -19,7 +19,8 @@ const getWaterHistoryByUser = async (user_id) => {
     SELECT *
     FROM water_entries
     WHERE user_id = $1
-    ORDER BY created_at DESC;
+    ORDER BY created_at DESC
+    LIMIT 90;
     `,
     [user_id]
   );

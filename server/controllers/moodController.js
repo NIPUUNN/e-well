@@ -1,16 +1,15 @@
-const {
-  createMood,
-  getMoodsByUser,
-} = require("../models/moodModel");
+const { createMood, getMoodsByUser } = require("../models/moodModel");
+
+const allowedMoods = ["Happy", "Good", "Neutral", "Sad", "Stressed"];
 
 const addMood = async (req, res) => {
   try {
     const { mood } = req.body;
 
-    if (!mood) {
+    if (!mood || !allowedMoods.includes(mood)) {
       return res.status(400).json({
         success: false,
-        message: "Mood is required",
+        message: "Please choose a valid mood",
       });
     }
 
@@ -22,7 +21,7 @@ const addMood = async (req, res) => {
       entry,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Save mood error:", error.message);
 
     res.status(500).json({
       success: false,
@@ -40,7 +39,7 @@ const getMoods = async (req, res) => {
       moods,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Fetch moods error:", error.message);
 
     res.status(500).json({
       success: false,

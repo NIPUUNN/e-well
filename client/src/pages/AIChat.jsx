@@ -1,6 +1,5 @@
-
 import { useState, useEffect, useRef } from "react";
-import axios from "axios";
+import api from "../api";
 import {
   Box,
   Typography,
@@ -15,12 +14,13 @@ import {
   Alert,
 } from "@mui/material";
 import { Send, SmartToy, Person } from "@mui/icons-material";
-
-const API_URL = "http://localhost:5000/api/ai/chat";
+import PageHeader from "../components/PageHeader";
+import { ListSkeleton } from "../components/PageLoader";
 
 export default function AIChat() {
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
   const messagesEndRef = useRef(null);
@@ -28,6 +28,23 @@ export default function AIChat() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, sending]);
+
+  useEffect(() => {
+    const loadHistory = async () => {
+      try {
+        const response = await api.get("/ai");
+        if (response.data.success) {
+          setMessages(response.data.messages || []);
+        }
+      } catch (err) {
+        setError(err.response?.data?.message || "Unable to load chat history.");
+      } finally {
+        setLoadingHistory(false);
+      }
+    };
+
+    loadHistory();
+  }, []);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -39,27 +56,23 @@ export default function AIChat() {
     setError("");
     setSending(true);
 
-    const timestamp = new Date().toISOString();
-
     const userMessage = {
       id: Date.now(),
       role: "user",
       content: message,
-      created_at: timestamp,
+      created_at: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
 
     try {
-      const response = await axios.post(API_URL, { message });
+      const response = await api.post("/ai", { content: message });
 
       if (!response.data.success || !response.data.answer) {
-        throw new Error(
-          response.data.message || "No answer was returned."
-        );
+        throw new Error(response.data.message || "No answer was returned.");
       }
 
-      const aiMessage = {
+      const aiMessage = response.data.messages?.[1] || {
         id: Date.now() + 1,
         role: "ai",
         content: response.data.answer,
@@ -68,11 +81,6 @@ export default function AIChat() {
 
       setMessages((prev) => [...prev, aiMessage]);
     } catch (err) {
-      console.error(
-        "Failed to send message:",
-        err.response?.data || err.message
-      );
-
       setError(
         err.response?.data?.message ||
           err.message ||
@@ -86,26 +94,25 @@ export default function AIChat() {
   return (
     <Box
       sx={{
-        p: { xs: 1.5, md: 3 },
-        height: "calc(100vh - 100px)",
+        p: { xs: 0, md: 0 },
+        height: { xs: "calc(100vh - 180px)", md: "calc(100vh - 120px)" },
         minHeight: 400,
         display: "flex",
         flexDirection: "column",
       }}
     >
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        AI Health Assistant
-      </Typography>
-
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-        Chat with E-WELL AI for practical guidance on sleep, stress,
-        relaxation, hydration, and healthy habits.
-      </Typography>
+      <PageHeader
+        title="AI companion"
+        subtitle="Ask for practical guidance on sleep, stress, hydration, and healthy habits."
+        icon={<SmartToy />}
+      />
 
       <Card
-        elevation={3}
+        elevation={0}
         sx={{
-          borderRadius: 3,
+          borderRadius: 4,
+          border: "1px solid",
+          borderColor: "divider",
           flexGrow: 1,
           minHeight: 0,
           display: "flex",
@@ -123,17 +130,22 @@ export default function AIChat() {
             "&:last-child": { pb: 0 },
           }}
         >
-          {/* Chat messages */}
           <Box
             sx={{
               flexGrow: 1,
               minHeight: 0,
               overflowY: "auto",
               p: { xs: 1.5, md: 3 },
-              bgcolor: "#F8FAFC",
+              bgcolor: "background.default",
             }}
           >
-            {messages.length === 0 && !sending && (
+            {loadingHistory && (
+              <Box sx={{ py: 2 }}>
+                <ListSkeleton rows={5} />
+              </Box>
+            )}
+
+            {!loadingHistory && messages.length === 0 && !sending && (
               <Box
                 sx={{
                   display: "flex",
@@ -144,12 +156,8 @@ export default function AIChat() {
                   textAlign: "center",
                 }}
               >
-                <SmartToy
-                  sx={{ fontSize: 60, mb: 2, color: "primary.main" }}
-                />
-                <Typography variant="h6">
-                  Welcome to E-WELL!
-                </Typography>
+                <SmartToy sx={{ fontSize: 60, mb: 2, color: "primary.main" }} />
+                <Typography variant="h6">Welcome to E-WELL!</Typography>
                 <Typography variant="body2" color="text.secondary">
                   Ask me about study stress, sleep, or healthy routines.
                 </Typography>
@@ -182,16 +190,13 @@ export default function AIChat() {
                       maxWidth: { xs: "85%", md: "70%" },
                       overflowWrap: "anywhere",
                       borderRadius: 3,
-                      bgcolor: isAI ? "#fff" : "primary.main",
+                      bgcolor: isAI ? "background.paper" : "primary.main",
                       color: isAI ? "text.primary" : "#fff",
                       borderTopLeftRadius: isAI ? 1 : 12,
                       borderTopRightRadius: isAI ? 12 : 1,
                     }}
                   >
-                    <Typography
-                      variant="body1"
-                      sx={{ whiteSpace: "pre-wrap" }}
-                    >
+                    <Typography variant="body1" sx={{ whiteSpace: "pre-wrap" }}>
                       {msg.content}
                     </Typography>
 
@@ -235,18 +240,13 @@ export default function AIChat() {
           </Box>
 
           {error && (
-            <Alert
-              severity="error"
-              onClose={() => setError("")}
-              sx={{ m: 1 }}
-            >
+            <Alert severity="error" onClose={() => setError("")} sx={{ m: 1 }}>
               {error}
             </Alert>
           )}
 
           <Divider />
 
-          {/* Message input */}
           <Box
             component="form"
             onSubmit={handleSendMessage}
@@ -261,9 +261,7 @@ export default function AIChat() {
               onChange={(e) => setInput(e.target.value)}
               disabled={sending}
               inputProps={{ maxLength: 4000 }}
-              sx={{
-                "& .MuiOutlinedInput-root": { borderRadius: 5 },
-              }}
+              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 5 } }}
             />
 
             <IconButton
@@ -275,9 +273,7 @@ export default function AIChat() {
                 bgcolor: "primary.main",
                 color: "#fff",
                 "&:hover": { bgcolor: "primary.dark" },
-                "&.Mui-disabled": {
-                  bgcolor: "action.disabledBackground",
-                },
+                "&.Mui-disabled": { bgcolor: "action.disabledBackground" },
               }}
             >
               <Send />

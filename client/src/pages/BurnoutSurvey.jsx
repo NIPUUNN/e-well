@@ -1,6 +1,8 @@
 import { useState } from "react";
+import api from "../api";
 import { Box, Typography, Card, CardContent, Button, LinearProgress, RadioGroup, FormControlLabel, Radio, Paper } from "@mui/material";
 import { Assignment, CheckCircle } from "@mui/icons-material";
+import PageHeader from "../components/PageHeader";
 
 const questions = [
   "How often do you feel emotionally drained by your work or studies?",
@@ -22,6 +24,7 @@ export default function BurnoutSurvey() {
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState(Array(questions.length).fill(null));
   const [finished, setFinished] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const handleSelect = (e) => {
     const newAnswers = [...answers];
@@ -29,11 +32,17 @@ export default function BurnoutSurvey() {
     setAnswers(newAnswers);
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentQ < questions.length - 1) {
       setCurrentQ(currentQ + 1);
     } else {
       setFinished(true);
+      try {
+        await api.post("/burnout", { answers });
+        setSaveError("");
+      } catch (err) {
+        setSaveError(err.response?.data?.message || "Survey scored locally, but could not be saved.");
+      }
     }
   };
 
@@ -54,21 +63,15 @@ export default function BurnoutSurvey() {
   };
 
   return (
-    <Box sx={{ p: 3, maxWidth: 800, mx: "auto" }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <Assignment sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Box>
-          <Typography variant="h4" fontWeight="bold">
-            Burnout Survey
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Take a quick self-assessment to measure your current stress and burnout levels.
-          </Typography>
-        </Box>
-      </Box>
+    <Box sx={{ maxWidth: 800, mx: "auto" }}>
+      <PageHeader
+        title="Burnout check"
+        subtitle="A short self-assessment for study load, energy, and recovery."
+        icon={<Assignment />}
+      />
 
       {!finished ? (
-        <Card elevation={3} sx={{ borderRadius: 3, p: 2 }}>
+        <Card elevation={0} sx={{ borderRadius: 4, p: 2, border: "1px solid", borderColor: "divider" }}>
           <CardContent>
             <Typography variant="overline" color="text.secondary" fontWeight="bold">
               Question {currentQ + 1} of {questions.length}
@@ -106,7 +109,7 @@ export default function BurnoutSurvey() {
           </CardContent>
         </Card>
       ) : (
-        <Card elevation={3} sx={{ borderRadius: 3, textAlign: 'center', py: 6 }}>
+        <Card elevation={0} sx={{ borderRadius: 4, textAlign: "center", py: 6, border: "1px solid", borderColor: "divider" }}>
           <CardContent>
             <CheckCircle sx={{ fontSize: 80, color: getResult().color, mb: 2 }} />
             <Typography variant="h4" fontWeight="bold" gutterBottom color={getResult().color}>
@@ -118,6 +121,9 @@ export default function BurnoutSurvey() {
             <Typography variant="h6" color="text.secondary" sx={{ mb: 4, maxWidth: 500, mx: 'auto' }}>
               {getResult().desc}
             </Typography>
+            {saveError && (
+              <Typography color="error" sx={{ mb: 2 }}>{saveError}</Typography>
+            )}
             <Button variant="outlined" onClick={handleRestart} sx={{ borderRadius: 4, px: 4 }}>
               Take Survey Again
             </Button>

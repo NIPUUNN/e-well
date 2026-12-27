@@ -1,18 +1,40 @@
-const { createAppointment, getAppointmentsByUser, updateAppointmentStatus } = require("../models/appointmentModel");
+const {
+  createAppointment,
+  getAppointmentsByUser,
+  updateAppointmentStatus,
+} = require("../models/appointmentModel");
+
+const allowedStatuses = ["Upcoming", "Completed", "Cancelled"];
 
 const logAppointment = async (req, res) => {
   const { doctor_name, date, time, notes } = req.body;
   const user_id = req.user.id;
 
-  if (!doctor_name || !date || !time) {
-    return res.status(400).json({ success: false, message: "Please provide doctor name, date, and time" });
+  if (!doctor_name || !String(doctor_name).trim() || !date || !time) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide doctor name, date, and time",
+    });
+  }
+
+  if (Number.isNaN(Date.parse(date))) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide a valid appointment date",
+    });
   }
 
   try {
-    const newEntry = await createAppointment(user_id, doctor_name, date, time, notes || "");
+    const newEntry = await createAppointment(
+      user_id,
+      String(doctor_name).trim(),
+      date,
+      time,
+      notes || ""
+    );
     res.status(201).json({ success: true, appointment: newEntry });
   } catch (error) {
-    console.error("Error in logAppointment controller:", error);
+    console.error("Error in logAppointment controller:", error.message);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -24,7 +46,7 @@ const getAppointments = async (req, res) => {
     const history = await getAppointmentsByUser(user_id);
     res.status(200).json({ success: true, appointments: history });
   } catch (error) {
-    console.error("Error in getAppointments controller:", error);
+    console.error("Error in getAppointments controller:", error.message);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -34,8 +56,11 @@ const updateStatus = async (req, res) => {
   const { status } = req.body;
   const user_id = req.user.id;
 
-  if (!status) {
-    return res.status(400).json({ success: false, message: "Please provide a status" });
+  if (!allowedStatuses.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide a valid status",
+    });
   }
 
   try {
@@ -45,10 +70,10 @@ const updateStatus = async (req, res) => {
     }
     res.status(200).json({ success: true, appointment: updated });
   } catch (error) {
-    console.error("Error in updateStatus controller:", error);
+    console.error("Error in updateStatus controller:", error.message);
     res.status(500).json({ success: false, message: "Server error" });
   }
-}
+};
 
 module.exports = {
   logAppointment,

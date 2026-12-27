@@ -1,26 +1,42 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito:wght@400;500;600;700;800&display=swap");
 
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:'Poppins',sans-serif;
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-body{
-background:#F8FAFC;
+html,
+body,
+#root {
+  min-height: 100%;
 }
 
-a{
-text-decoration:none;
-color:inherit;
+body {
+  font-family: "Nunito", sans-serif;
 }
 
-::-webkit-scrollbar{
-width:8px;
+a {
+  text-decoration: none;
+  color: inherit;
 }
 
-::-webkit-scrollbar-thumb{
-background:#CBD5E1;
-border-radius:20px;
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b7cdc5;
+  border-radius: 20px;
+}
+
+@media print {
+  nav,
+  aside,
+  button {
+    display: none !important;
+  }
+  .counselor-summary {
+    box-shadow: none !important;
+  }
 }

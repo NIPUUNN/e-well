@@ -19,7 +19,8 @@ const getAppointmentsByUser = async (user_id) => {
     SELECT *
     FROM appointments
     WHERE user_id = $1
-    ORDER BY date ASC, time ASC;
+    ORDER BY date DESC, time DESC
+    LIMIT 50;
     `,
     [user_id]
   );

@@ -1,125 +1,145 @@
-import { useState } from "react";
-import { Box, Typography, Card, CardContent, Avatar, IconButton, Divider, TextField, Button, Grid, Chip } from "@mui/material";
-import { Forum, Favorite, FavoriteBorder, Share, ChatBubbleOutline } from "@mui/icons-material";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  Grid,
+  LinearProgress,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { Forum } from "@mui/icons-material";
+import PageHeader from "../components/PageHeader";
+import PageLoader from "../components/PageLoader";
+import { useNavigate } from "react-router-dom";
+import api from "../api";
 
-const DUMMY_POSTS = [
-  { id: 1, user: "Sarah J.", avatar: "/avatars/1.jpg", time: "2h ago", content: "Just reached Level 5 in my Wellness RPG! Feeling amazing after prioritizing my sleep this week. 💤✨", likes: 24, liked: false, tag: "Achievement" },
-  { id: 2, user: "Mike R.", avatar: "/avatars/2.jpg", time: "5h ago", content: "Does anyone have good tips for sticking to the water tracker? I keep forgetting to log it during work hours.", likes: 12, liked: true, tag: "Question" },
-  { id: 3, user: "Elena M.", avatar: "/avatars/3.jpg", time: "1d ago", content: "Did a 10-minute meditation session using the E-WELL timer today. Highly recommend it if you're feeling stressed out!", likes: 56, liked: false, tag: "Tip" },
-];
+const MOODS = ["Happy", "Good", "Neutral", "Sad", "Stressed"];
 
 export default function Community() {
-  const [posts, setPosts] = useState(DUMMY_POSTS);
-  const [newPost, setNewPost] = useState("");
+  const navigate = useNavigate();
+  const [pulse, setPulse] = useState(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const handleLike = (id) => {
-    setPosts(posts.map(p => {
-      if (p.id === id) {
-        return { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 };
-      }
-      return p;
-    }));
+  const loadPulse = async () => {
+    try {
+      const response = await api.get("/campus/community/pulse");
+      if (response.data.success) setPulse(response.data.pulse);
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to load batch pulse.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handlePost = (e) => {
-    e.preventDefault();
-    if (!newPost.trim()) return;
-    
-    const post = {
-      id: Date.now(),
-      user: "You",
-      avatar: "",
-      time: "Just now",
-      content: newPost,
-      likes: 0,
-      liked: false,
-      tag: "General"
-    };
-    
-    setPosts([post, ...posts]);
-    setNewPost("");
+  useEffect(() => {
+    loadPulse();
+  }, []);
+
+  const checkIn = async (mood) => {
+    setSaving(true);
+    setError("");
+    try {
+      const response = await api.post("/campus/community/checkin", { mood });
+      if (response.data.success) setPulse(response.data.pulse);
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to save check-in.");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <Box sx={{ maxWidth: 900, mx: "auto" }}>
+        <PageHeader
+          title="Batch pulse"
+          subtitle="See how departments are feeling this week. Names stay private."
+          icon={<Forum />}
+        />
+        <PageLoader />
+      </Box>
+    );
+  }
 
   return (
-    <Box sx={{ p: 3, maxWidth: 800, mx: "auto" }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <Forum sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Box>
-          <Typography variant="h4" fontWeight="bold">
-            Community
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Connect, share tips, and celebrate milestones with others.
-          </Typography>
-        </Box>
-      </Box>
+    <Box sx={{ maxWidth: 900, mx: "auto" }}>
+      <PageHeader
+        title="Batch pulse"
+        subtitle="See how departments are feeling this week. Names stay private."
+        icon={<Forum />}
+      />
 
-      {/* Create Post */}
-      <Card elevation={2} sx={{ mb: 4, borderRadius: 3 }}>
+      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
+
+      {!loading && !pulse?.department && (
+        <Alert severity="info" sx={{ mb: 3 }} action={<Button onClick={() => navigate("/profile")}>Open Profile</Button>}>
+          Set your department in Profile to join this week's pulse.
+        </Alert>
+      )}
+
+      <Card elevation={0} sx={{ mb: 4, borderRadius: 4, border: "1px solid", borderColor: "divider" }}>
         <CardContent>
-          <Box component="form" onSubmit={handlePost} sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-            <Avatar sx={{ bgcolor: 'primary.main' }}>Y</Avatar>
-            <Box sx={{ flexGrow: 1 }}>
-              <TextField
-                fullWidth
-                multiline
-                rows={3}
-                placeholder="Share your wellness journey or ask a question..."
-                variant="outlined"
-                value={newPost}
-                onChange={(e) => setNewPost(e.target.value)}
-                sx={{ mb: 2, '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-              />
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button variant="contained" type="submit" disabled={!newPost.trim()} sx={{ borderRadius: 5, px: 3 }}>
-                  Post
-                </Button>
-              </Box>
-            </Box>
-          </Box>
+          <Typography variant="h6" fontWeight="bold" gutterBottom>
+            How is your week going?
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {pulse?.myCheckin
+              ? `You checked in as ${pulse.myCheckin.mood} for ${pulse.department}.`
+              : "One anonymous mood check-in per week."}
+          </Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap">
+            {MOODS.map((mood) => (
+              <Button
+                key={mood}
+                variant={pulse?.myCheckin?.mood === mood ? "contained" : "outlined"}
+                disabled={saving || loading || !pulse?.department}
+                onClick={() => checkIn(mood)}
+              >
+                {mood}
+              </Button>
+            ))}
+          </Stack>
         </CardContent>
       </Card>
 
-      {/* Feed */}
       <Grid container spacing={3}>
-        {posts.map((post) => (
-          <Grid item xs={12} key={post.id}>
-            <Card elevation={1} sx={{ borderRadius: 3 }}>
-              <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                  <Avatar src={post.avatar} sx={{ bgcolor: 'secondary.main', mr: 2 }}>{post.user[0]}</Avatar>
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="subtitle1" fontWeight="bold">{post.user}</Typography>
-                    <Typography variant="caption" color="text.secondary">{post.time}</Typography>
-                  </Box>
-                  <Chip label={post.tag} size="small" color="primary" variant="outlined" />
-                </Box>
-                
-                <Typography variant="body1" sx={{ mb: 2, whiteSpace: 'pre-wrap' }}>
-                  {post.content}
-                </Typography>
-                
-                <Divider sx={{ my: 1 }} />
-                
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button 
-                    startIcon={post.liked ? <Favorite color="error" /> : <FavoriteBorder />} 
-                    onClick={() => handleLike(post.id)}
-                    sx={{ color: post.liked ? 'error.main' : 'text.secondary', textTransform: 'none' }}
-                  >
-                    {post.likes}
-                  </Button>
-                  <Button startIcon={<ChatBubbleOutline />} sx={{ color: 'text.secondary', textTransform: 'none' }}>
-                    Reply
-                  </Button>
-                  <IconButton sx={{ ml: 'auto' }}>
-                    <Share fontSize="small" />
-                  </IconButton>
-                </Box>
-              </CardContent>
-            </Card>
+        {(pulse?.departments || []).length === 0 ? (
+          <Grid item xs={12}>
+            <Typography color="text.secondary">No department check-ins yet this week.</Typography>
           </Grid>
-        ))}
+        ) : (
+          pulse.departments.map((dept) => (
+            <Grid item xs={12} md={6} key={dept.department}>
+              <Card elevation={0} sx={{ borderRadius: 4, border: "1px solid", borderColor: "divider" }}>
+                <CardContent>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
+                    <Typography variant="h6" fontWeight="bold">{dept.department}</Typography>
+                    <Chip label={`${dept.total} check-in${dept.total === 1 ? "" : "s"}`} size="small" />
+                  </Box>
+                  {Object.entries(dept.moods).map(([mood, count]) => (
+                    <Box key={mood} sx={{ mb: 1.5 }}>
+                      <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                        <Typography variant="body2">{mood}</Typography>
+                        <Typography variant="body2">{count}</Typography>
+                      </Box>
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.round((count / dept.total) * 100)}
+                        sx={{ height: 8, borderRadius: 4 }}
+                      />
+                    </Box>
+                  ))}
+                </CardContent>
+              </Card>
+            </Grid>
+          ))
+        )}
       </Grid>
     </Box>
   );

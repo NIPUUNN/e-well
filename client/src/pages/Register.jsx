@@ -1,126 +1,81 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import axios from "axios";
+import { Alert, Box, Button, TextField, Typography } from "@mui/material";
+import api from "../api";
+import AuthScreen from "../components/AuthScreen";
 
 function Register() {
   const navigate = useNavigate();
-
   const [form, setForm] = useState({
     full_name: "",
     email: "",
     password: "",
   });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
     try {
-      await axios.post(
-        "http://localhost:5000/api/auth/register",
-        form
-      );
-      alert("Registration Successful! Please login.");
+      await api.post("/auth/register", form);
       navigate("/login");
     } catch (err) {
-      console.log(err);
-      if (err.response) {
-        alert(JSON.stringify(err.response.data));
-      } else {
-        alert(err.message);
-      }
+      setError(err.response?.data?.message || err.message || "Unable to register");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div style={styles.container}>
-      <form style={styles.form} onSubmit={handleSubmit}>
-        <h1>E-Well Register</h1>
-
-        <input
-          type="text"
+    <AuthScreen title="Start your wellness space" subtitle="Create an account to track sleep, stress, and daily recovery.">
+      <Box component="form" onSubmit={handleSubmit}>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <TextField
+          fullWidth
+          label="Full name"
           name="full_name"
-          placeholder="Enter Full Name"
           value={form.full_name}
           onChange={handleChange}
-          style={styles.input}
           required
+          sx={{ mb: 2 }}
         />
-
-        <input
+        <TextField
+          fullWidth
+          label="Email"
           type="email"
           name="email"
-          placeholder="Enter Email"
           value={form.email}
           onChange={handleChange}
-          style={styles.input}
           required
+          sx={{ mb: 2 }}
         />
-
-        <input
+        <TextField
+          fullWidth
+          label="Password"
           type="password"
           name="password"
-          placeholder="Enter Password"
           value={form.password}
           onChange={handleChange}
-          style={styles.input}
+          inputProps={{ minLength: 6 }}
           required
+          sx={{ mb: 3 }}
         />
-
-        <button type="submit" style={styles.button}>
-          Register
-        </button>
-
-        <p>
-          Already have an account?{" "}
-          <Link to="/login">Login</Link>
-        </p>
-      </form>
-    </div>
+        <Button type="submit" variant="contained" fullWidth size="large" disabled={loading} sx={{ mb: 2, py: 1.2 }}>
+          {loading ? "Creating account..." : "Create my account"}
+        </Button>
+        <Typography color="text.secondary">
+          Already have an account? <Link to="/login" style={{ color: "#0F766E", fontWeight: 800 }}>Sign in</Link>
+        </Typography>
+      </Box>
+    </AuthScreen>
   );
 }
-
-const styles = {
-  container: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    height: "100vh",
-    background: "#f4f4f4",
-  },
-
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    width: "350px",
-    padding: "30px",
-    background: "#fff",
-    borderRadius: "10px",
-    boxShadow: "0 0 10px rgba(0,0,0,0.2)",
-  },
-
-  input: {
-    padding: "12px",
-    margin: "10px 0",
-    fontSize: "16px",
-  },
-
-  button: {
-    padding: "12px",
-    background: "#4CAF50",
-    color: "#fff",
-    border: "none",
-    fontSize: "16px",
-    cursor: "pointer",
-    borderRadius: "5px",
-    marginTop: "10px",
-  },
-};
 
 export default Register;

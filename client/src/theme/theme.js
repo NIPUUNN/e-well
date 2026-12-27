@@ -3,48 +3,39 @@ import { createTheme } from "@mui/material/styles";
 const theme = createTheme({
   palette: {
     mode: "light",
-
     primary: {
-      main: "#2563EB",
+      main: "#0F766E",
     },
-
     secondary: {
-      main: "#10B981",
+      main: "#D97706",
     },
-
     background: {
-      default: "#F8FAFC",
+      default: "#F3F7F4",
       paper: "#FFFFFF",
     },
-
     text: {
-      primary: "#1E293B",
-      secondary: "#64748B",
+      primary: "#16332E",
+      secondary: "#5B726C",
     },
   },
-
   shape: {
-    borderRadius: 16,
+    borderRadius: 18,
   },
-
   typography: {
-    fontFamily: "'Poppins', sans-serif",
-
+    fontFamily: "'Nunito', sans-serif",
     h4: {
+      fontFamily: "'Fraunces', serif",
+      fontWeight: 600,
+    },
+    h5: {
       fontWeight: 700,
     },
-
-    h5: {
-      fontWeight: 600,
-    },
-
     h6: {
-      fontWeight: 600,
+      fontWeight: 700,
     },
-
     button: {
       textTransform: "none",
-      fontWeight: 600,
+      fontWeight: 700,
     },
   },
 });

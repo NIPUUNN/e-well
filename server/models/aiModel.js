@@ -17,8 +17,13 @@ const getMessagesByUser = async (user_id) => {
   const result = await db.query(
     `
     SELECT *
-    FROM ai_messages
-    WHERE user_id = $1
+    FROM (
+      SELECT *
+      FROM ai_messages
+      WHERE user_id = $1
+      ORDER BY created_at DESC
+      LIMIT 40
+    ) recent
     ORDER BY created_at ASC;
     `,
     [user_id]

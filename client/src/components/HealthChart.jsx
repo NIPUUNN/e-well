@@ -1,8 +1,4 @@
-import {
-  Paper,
-  Typography,
-} from "@mui/material";
-
+import { Paper, Typography } from "@mui/material";
 import {
   ResponsiveContainer,
   LineChart,
@@ -13,44 +9,30 @@ import {
   Tooltip,
 } from "recharts";
 
-const data = [
-  { day: "Mon", health: 65 },
-  { day: "Tue", health: 75 },
-  { day: "Wed", health: 70 },
-  { day: "Thu", health: 85 },
-  { day: "Fri", health: 80 },
-  { day: "Sat", health: 90 },
-  { day: "Sun", health: 95 },
-];
+export default function HealthChart({ data = [] }) {
+  const chartData = data.length
+    ? data
+    : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({
+        day,
+        health: 0,
+      }));
 
-export default function HealthChart() {
   return (
-    <Paper
-      elevation={3}
-      sx={{
-        p: 3,
-        borderRadius: 3,
-        height: 350,
-      }}
-    >
-      <Typography
-        variant="h6"
-        fontWeight="bold"
-        mb={2}
-      >
-        Weekly Health Report
+    <Paper elevation={0} sx={{ p: 3, borderRadius: 4, height: 350, border: "1px solid", borderColor: "divider" }}>
+      <Typography variant="h6" mb={2}>
+        Weekly sleep score
       </Typography>
 
       <ResponsiveContainer width="100%" height="90%">
-        <LineChart data={data}>
+        <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="day" />
-          <YAxis />
+          <YAxis domain={[0, 100]} />
           <Tooltip />
           <Line
             type="monotone"
             dataKey="health"
-            stroke="#1976d2"
+            stroke="#0F766E"
             strokeWidth={3}
           />
         </LineChart>

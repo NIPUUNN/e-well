@@ -11,7 +11,7 @@ import {
   Divider,
   Chip,
 } from "@mui/material";
-import axios from "axios";
+import api from "../api";
 
 export default function WellnessCoach() {
   const [advice, setAdvice] = useState("");
@@ -31,11 +31,7 @@ export default function WellnessCoach() {
     setAdvice("");
 
     try {
-      const response = await axios.get("/api/ai/wellness-coach", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await api.get("/ai/wellness-coach");
 
       if (response.data.success && response.data.advice) {
         setAdvice(response.data.advice);
@@ -60,9 +56,13 @@ export default function WellnessCoach() {
         width: "100%",
         overflow: "hidden",
         borderRadius: 4,
-        border: "1px solid #dcebe3",
-        background:
-          "linear-gradient(125deg, #f0faf5 0%, #f4f8ff 58%, #f8f7ff 100%)",
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+        backgroundImage: (theme) =>
+          theme.palette.mode === "dark"
+            ? "linear-gradient(125deg, rgba(20,184,166,0.12) 0%, rgba(18,48,43,0.9) 100%)"
+            : "linear-gradient(125deg, #f0faf5 0%, #f4f8ff 58%, #f8f7ff 100%)",
       }}
     >
       {/* Decorative header */}
@@ -87,8 +87,8 @@ export default function WellnessCoach() {
             label="YOUR PERSONAL WELLNESS SPACE"
             size="small"
             sx={{
-              bgcolor: "#d9f3e5",
-              color: "#176b4d",
+              bgcolor: "rgba(15, 118, 110, 0.14)",
+              color: "primary.main",
               fontWeight: 700,
               fontSize: 10,
               letterSpacing: 0.7,
@@ -98,7 +98,7 @@ export default function WellnessCoach() {
 
           <Typography
             variant="caption"
-            sx={{ color: "#527568", fontWeight: 600 }}
+            sx={{ color: "text.secondary", fontWeight: 600 }}
           >
             Small steps. Better days.
           </Typography>
@@ -117,8 +117,8 @@ export default function WellnessCoach() {
               height: 54,
               minWidth: 54,
               borderRadius: 3,
-              bgcolor: "#d9f3e5",
-              color: "#176b4d",
+              bgcolor: "rgba(15, 118, 110, 0.14)",
+              color: "primary.main",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -132,7 +132,7 @@ export default function WellnessCoach() {
             <Typography
               variant="h5"
               sx={{
-                color: "#183d32",
+                color: "text.primary",
                 fontWeight: 800,
                 letterSpacing: -0.5,
                 mb: 0.8,
@@ -143,7 +143,7 @@ export default function WellnessCoach() {
 
             <Typography
               sx={{
-                color: "#5d756d",
+                color: "text.secondary",
                 fontSize: 14,
                 lineHeight: 1.8,
                 maxWidth: 620,
@@ -160,13 +160,14 @@ export default function WellnessCoach() {
             mt: 3,
             p: 2,
             borderRadius: 3,
-            bgcolor: "rgba(255,255,255,0.72)",
-            border: "1px solid rgba(205,229,216,0.8)",
+            bgcolor: "action.hover",
+            border: "1px solid",
+            borderColor: "divider",
           }}
         >
           <Typography
             sx={{
-              color: "#36594b",
+              color: "text.primary",
               fontWeight: 700,
               fontSize: 14,
               mb: 0.5,
@@ -177,7 +178,7 @@ export default function WellnessCoach() {
 
           <Typography
             sx={{
-              color: "#6a8077",
+              color: "text.secondary",
               fontSize: 13,
               lineHeight: 1.7,
             }}
@@ -207,15 +208,9 @@ export default function WellnessCoach() {
             fontSize: 15,
             fontWeight: 700,
             color: "#ffffff",
-            bgcolor: "#217a58",
-            boxShadow: "0 5px 14px rgba(33,122,88,0.16)",
+            bgcolor: "primary.main",
             "&:hover": {
-              bgcolor: "#176747",
-              boxShadow: "0 7px 18px rgba(33,122,88,0.23)",
-            },
-            "&.Mui-disabled": {
-              bgcolor: "#a8cdbb",
-              color: "#ffffff",
+              bgcolor: "primary.dark",
             },
           }}
         >
@@ -245,17 +240,18 @@ export default function WellnessCoach() {
           <Box
             sx={{
               mt: 3,
-              bgcolor: "#ffffff",
-              border: "1px solid #dcebe3",
+              bgcolor: "background.paper",
+              border: "1px solid",
+              borderColor: "divider",
               borderRadius: 3,
               overflow: "hidden",
               boxShadow: "0 4px 16px rgba(34,78,58,0.04)",
             }}
           >
-            <Box sx={{ px: 2.5, py: 2, bgcolor: "#eaf7ef" }}>
+            <Box sx={{ px: 2.5, py: 2, bgcolor: "action.hover" }}>
               <Typography
                 sx={{
-                  color: "#205b43",
+                  color: "text.primary",
                   fontWeight: 800,
                   fontSize: 16,
                 }}
@@ -264,7 +260,7 @@ export default function WellnessCoach() {
               </Typography>
 
               <Typography
-                sx={{ color: "#688276", fontSize: 12, mt: 0.5 }}
+                sx={{ color: "text.secondary", fontSize: 12, mt: 0.5 }}
               >
                 Suggestions from your AI wellness coach
               </Typography>
@@ -276,7 +272,7 @@ export default function WellnessCoach() {
               <Typography
                 component="div"
                 sx={{
-                  color: "#354b41",
+                  color: "text.primary",
                   fontSize: 14,
                   lineHeight: 2,
                   whiteSpace: "pre-wrap",
@@ -291,13 +287,14 @@ export default function WellnessCoach() {
               sx={{
                 px: 2.5,
                 py: 1.5,
-                bgcolor: "#f6faf7",
-                borderTop: "1px solid #e7f0ea",
+                bgcolor: "action.hover",
+                borderTop: "1px solid",
+                borderColor: "divider",
               }}
             >
               <Typography
                 variant="caption"
-                sx={{ color: "#70877b", lineHeight: 1.6 }}
+                sx={{ color: "text.secondary", lineHeight: 1.6 }}
               >
                 Your wellness journey is personal. Choose the suggestions
                 that feel right for you.

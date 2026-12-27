@@ -9,12 +9,11 @@ const {
 } = require("../controllers/aiController");
 
 const authMiddleware = require("../middleware/authMiddleware");
+const { aiLimiter } = require("../middleware/rateLimit");
 
-// Existing chat endpoints.
-router.post("/", authMiddleware, sendMessage);
+router.post("/", authMiddleware, aiLimiter, sendMessage);
+router.post("/chat", authMiddleware, aiLimiter, sendMessage);
 router.get("/", authMiddleware, getHistory);
-
-// New personalized wellness endpoint.
-router.get("/wellness-coach", authMiddleware, getWellnessAdvice);
+router.get("/wellness-coach", authMiddleware, aiLimiter, getWellnessAdvice);
 
 module.exports = router;

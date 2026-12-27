@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../api";
 import {
   Box,
   Typography,
@@ -11,7 +11,6 @@ import {
   Avatar,
   Chip,
   Paper,
-  CircularProgress,
 } from "@mui/material";
 import {
   SportsEsports,
@@ -21,12 +20,13 @@ import {
   EmojiEvents,
   LocalFireDepartment,
 } from "@mui/icons-material";
-
-const API_URL = "http://localhost:5000/api/rpg/stats";
+import PageHeader from "../components/PageHeader";
+import PageLoader from "../components/PageLoader";
 
 export default function WellnessRPG() {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
+  const [quests, setQuests] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -34,12 +34,10 @@ export default function WellnessRPG() {
     const fetchStats = async () => {
       try {
         setLoading(true);
-        const token = localStorage.getItem("token");
-        const response = await axios.get(API_URL, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await api.get("/rpg/stats");
         if (response.data.success) {
           setStats(response.data.stats);
+          setQuests(response.data.quests || null);
         }
       } catch (err) {
         if (err.response?.status === 401) {
@@ -57,15 +55,11 @@ export default function WellnessRPG() {
   }, [navigate]);
 
   if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoader />;
   }
 
-  if (error) {
-    return <Typography color="error" sx={{ p: 3 }}>{error}</Typography>;
+  if (error || !stats) {
+    return <Typography color="error" sx={{ p: 3 }}>{error || "Failed to load RPG stats."}</Typography>;
   }
 
   const { level, xp, hp, mp } = stats;
@@ -81,23 +75,17 @@ export default function WellnessRPG() {
   };
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1000, mx: "auto" }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-        <SportsEsports sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Box>
-          <Typography variant="h4" fontWeight="bold">
-            Wellness RPG
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Your real-life health metrics power your digital avatar.
-          </Typography>
-        </Box>
-      </Box>
+    <Box sx={{ maxWidth: 1000, mx: "auto" }}>
+      <PageHeader
+        title="Wellness RPG"
+        subtitle="Turn real sleep, water, and check-ins into small wins."
+        icon={<SportsEsports />}
+      />
 
       <Grid container spacing={4}>
         {/* Avatar Card */}
         <Grid item xs={12} md={5}>
-          <Card elevation={4} sx={{ borderRadius: 4, background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)', color: 'white', position: 'relative', overflow: 'hidden' }}>
+          <Card elevation={0} sx={{ borderRadius: 4, background: 'linear-gradient(135deg, #0F3D38 0%, #0F766E 100%)', color: 'white', position: 'relative', overflow: 'hidden' }}>
             <Box sx={{ position: 'absolute', top: -50, right: -50, opacity: 0.1 }}>
               <LocalFireDepartment sx={{ fontSize: 250 }} />
             </Box>
@@ -137,7 +125,7 @@ export default function WellnessRPG() {
           <Grid container spacing={3}>
             
             <Grid item xs={12}>
-              <Card elevation={2} sx={{ borderRadius: 3 }}>
+              <Card elevation={0} sx={{ borderRadius: 4, border: "1px solid", borderColor: "divider" }}>
                 <CardContent sx={{ p: 3 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                     <Favorite sx={{ color: '#ef4444', fontSize: 32, mr: 2 }} />
@@ -161,10 +149,10 @@ export default function WellnessRPG() {
             </Grid>
 
             <Grid item xs={12}>
-              <Card elevation={2} sx={{ borderRadius: 3 }}>
+              <Card elevation={0} sx={{ borderRadius: 4, border: "1px solid", borderColor: "divider" }}>
                 <CardContent sx={{ p: 3 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                    <WaterDrop sx={{ color: '#3b82f6', fontSize: 32, mr: 2 }} />
+                    <WaterDrop sx={{ color: '#0F766E', fontSize: 32, mr: 2 }} />
                     <Box sx={{ flexGrow: 1 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <Typography variant="h6" fontWeight="bold">MP (Mana / Energy)</Typography>
@@ -176,7 +164,7 @@ export default function WellnessRPG() {
                       <LinearProgress 
                         variant="determinate" 
                         value={mp} 
-                        sx={{ height: 14, borderRadius: 7, bgcolor: '#dbeafe', '& .MuiLinearProgress-bar': { bgcolor: '#3b82f6' } }} 
+                        sx={{ height: 14, borderRadius: 7, bgcolor: '#d1fae5', '& .MuiLinearProgress-bar': { bgcolor: '#0F766E' } }} 
                       />
                     </Box>
                   </Box>
@@ -186,14 +174,23 @@ export default function WellnessRPG() {
 
           </Grid>
 
-          <Paper elevation={0} sx={{ mt: 3, p: 3, bgcolor: '#f8fafc', borderRadius: 3, border: '1px dashed #cbd5e1' }}>
+          <Paper elevation={0} sx={{ mt: 3, p: 3, bgcolor: "background.paper", borderRadius: 4, border: "1px dashed", borderColor: "divider" }}>
             <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-              📜 Today's Quests
+              Today's Quests {quests ? `(${quests.completed}/${quests.total})` : ""}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              • Log 8 glasses of water to restore your Mana.<br/>
-              • Maintain a "Happy" mood for a 20 XP bonus.<br/>
-              • Log your sleep tonight to regenerate your HP for tomorrow.
+            {(quests?.quests || []).map((quest) => (
+              <Typography
+                key={quest.id}
+                variant="body2"
+                color="text.secondary"
+                sx={{ cursor: "pointer", mb: 0.5 }}
+                onClick={() => navigate(quest.path)}
+              >
+                {quest.done ? "✓" : "○"} {quest.label}
+              </Typography>
+            ))}
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Finish every quest for a 25 XP bonus on top of the daily check-in.
             </Typography>
           </Paper>
 

@@ -1,11 +1,10 @@
-import { Typography, Grid, Box } from "@mui/material";
+import { Typography, Grid, Box, Paper } from "@mui/material";
 import { useNavigate } from "react-router-dom";
-import { 
-  EventOutlined, 
-  AssessmentOutlined, 
-  NotificationsOutlined, 
+import {
+  EventOutlined,
+  AssessmentOutlined,
+  NotificationsOutlined,
   ErrorOutline,
-  ArrowForward
 } from "@mui/icons-material";
 
 export default function QuickActions() {
@@ -13,130 +12,80 @@ export default function QuickActions() {
 
   const actions = [
     {
-      title: "Book Appointment",
-      subtitle: "SCHEDULE VISIT",
-      actionText: "SELECT TIME",
-      icon: <EventOutlined sx={{ fontSize: 20, color: '#A3E635' }} />,
+      title: "Book a visit",
+      subtitle: "Schedule campus care",
+      icon: <EventOutlined />,
       path: "/appointments",
-      accent: "#A3E635"
+      accent: "#0F766E",
     },
     {
-      title: "View Reports",
-      subtitle: "MEDICAL RECORDS",
-      actionText: "VIEW DATA",
-      icon: <AssessmentOutlined sx={{ fontSize: 20, color: '#A3E635' }} />,
+      title: "See reports",
+      subtitle: "Weekly trends and summary",
+      icon: <AssessmentOutlined />,
       path: "/reports",
-      accent: "#A3E635"
+      accent: "#7C3AED",
     },
     {
-      title: "Medicine Reminder",
-      subtitle: "DAILY ALERTS",
-      actionText: "SET ALARM",
-      icon: <NotificationsOutlined sx={{ fontSize: 20, color: '#A3E635' }} />,
+      title: "Medicine reminder",
+      subtitle: "Set or mark today's doses",
+      icon: <NotificationsOutlined />,
       path: "/reminders",
-      accent: "#A3E635"
+      accent: "#0D9488",
     },
     {
       title: "Emergency",
-      subtitle: "IMMEDIATE ASSISTANCE",
-      actionText: "TRIGGER ALERT",
-      icon: <ErrorOutline sx={{ fontSize: 20, color: '#A3E635' }} />,
-      path: "/emergency", 
-      accent: "#A3E635", 
-      onClick: () => alert("Dialing Emergency Services... Please hold.")
-    }
+      subtitle: "Campus help and contacts",
+      icon: <ErrorOutline />,
+      path: "/emergency",
+      accent: "#DC2626",
+    },
   ];
 
   return (
-    <Box sx={{ mt: 2 }}>
-      <Typography variant="h6" fontWeight="bold" mb={2} color="text.primary">
-        Quick Actions
+    <Box sx={{ mt: 1 }}>
+      <Typography variant="h6" mb={2}>
+        Need something else?
       </Typography>
 
       <Grid container spacing={2}>
-        {actions.map((action, index) => (
-          <Grid item xs={12} sm={6} md={3} key={index}>
-            <Box
-              onClick={action.onClick ? action.onClick : () => navigate(action.path)}
+        {actions.map((action) => (
+          <Grid item xs={12} sm={6} md={3} key={action.title}>
+            <Paper
+              onClick={() => navigate(action.path)}
+              elevation={0}
               sx={{
-                bgcolor: "#0A0D0B", 
-                border: "1px solid #1E2A20", 
-                borderRadius: 1,
-                p: 2,
+                p: 2.5,
+                borderRadius: 4,
+                border: "1px solid",
+                borderColor: "divider",
                 cursor: "pointer",
-                position: "relative",
-                display: "flex",
-                flexDirection: "column",
-                minHeight: 130,
-                transition: "all 0.2s",
+                height: "100%",
+                transition: "border-color 0.2s, transform 0.2s",
                 "&:hover": {
-                  bgcolor: "#111713",
-                  borderColor: "#2B3D2E",
-                  "& .arrow-icon": {
-                    transform: "translate(2px, -2px) rotate(-45deg)",
-                    color: action.accent,
-                  }
+                  borderColor: action.accent,
+                  transform: "translateY(-2px)",
                 },
-                "&::before": {
-                  content: '""',
-                  position: "absolute",
-                  left: -1,
-                  top: "20%",
-                  bottom: "20%",
-                  width: "2px",
-                  bgcolor: action.accent,
-                }
               }}
             >
-              <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
-                <Box 
-                  sx={{ 
-                    bgcolor: "rgba(163, 230, 53, 0.05)", 
-                    p: 1, 
-                    display: "flex", 
-                    alignItems: "center", 
-                    justifyContent: "center",
-                    border: "1px solid rgba(163, 230, 53, 0.1)",
-                    borderRadius: 1
-                  }}
-                >
-                  {action.icon}
-                </Box>
-                <Box sx={{ flexGrow: 1 }}>
-                  <Typography variant="body1" sx={{ color: "#F3F4F6", fontWeight: 600, fontSize: "0.95rem", lineHeight: 1.2 }}>
-                    {action.title}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: "#6B7280", letterSpacing: 1, fontSize: "0.65rem", textTransform: "uppercase" }}>
-                    {action.subtitle}
-                  </Typography>
-                </Box>
-                <Box 
-                  sx={{ 
-                    width: 4, 
-                    height: 4, 
-                    borderRadius: "50%", 
-                    bgcolor: action.accent,
-                    boxShadow: `0 0 6px ${action.accent}`,
-                    mt: 1
-                  }} 
-                />
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 2.5,
+                  display: "grid",
+                  placeItems: "center",
+                  color: action.accent,
+                  bgcolor: `${action.accent}18`,
+                  mb: 1.5,
+                }}
+              >
+                {action.icon}
               </Box>
-
-              <Box sx={{ mt: "auto", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-                <Typography variant="caption" sx={{ color: "#4B5563", letterSpacing: 1.5, fontSize: "0.6rem", textTransform: "uppercase", fontWeight: 600 }}>
-                  {action.actionText}
-                </Typography>
-                <ArrowForward 
-                  className="arrow-icon"
-                  sx={{ 
-                    fontSize: 16, 
-                    color: "#4B5563",
-                    transition: "all 0.2s",
-                    transform: "rotate(-45deg)"
-                  }} 
-                />
-              </Box>
-            </Box>
+              <Typography fontWeight={800}>{action.title}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {action.subtitle}
+              </Typography>
+            </Paper>
           </Grid>
         ))}
       </Grid>
