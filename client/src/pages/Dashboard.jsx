@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Grid, Alert, Button, Collapse } from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import { Grid, Alert, Button, Collapse, Box, Typography } from "@mui/material";
 import { Bedtime, LocalDrink, Mood, Psychology, ExpandMore, ExpandLess } from "@mui/icons-material";
 import api from "../api";
 import { getCampusOverview, clearCampusOverview } from "../campusCache";
@@ -18,6 +19,35 @@ import RecoveryPlanCard from "../components/RecoveryPlanCard";
 import LateNightCard from "../components/LateNightCard";
 import BuddyCard from "../components/BuddyCard";
 import WelcomeHero from "../components/WelcomeHero";
+
+function FutureverseEntry() {
+  const navigate = useNavigate();
+
+  return (
+    <Box
+      sx={{
+        p: { xs: 2, md: 3 },
+        borderRadius: 3,
+        color: "#E2E8F0",
+        background:
+          "radial-gradient(500px 180px at 0% 0%, rgba(88,28,135,0.55), transparent 60%), linear-gradient(135deg, #070B18, #10233F)",
+      }}
+    >
+      <Typography variant="overline" sx={{ color: "#67E8F9", letterSpacing: 1.4 }}>
+        Futureverse
+      </Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>
+        Simulate your future. Change it today.
+      </Typography>
+      <Typography variant="body2" sx={{ color: "#CBD5E1", maxWidth: 640, my: 1 }}>
+        Upload your academic calendar and see one balanced routine, plus the next step to take.
+      </Typography>
+      <Button variant="contained" onClick={() => navigate("/futureverse")}>
+        Open Futureverse
+      </Button>
+    </Box>
+  );
+}
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -113,6 +143,10 @@ export default function Dashboard() {
 
       <Grid item xs={12}>
         <WelcomeHero name={userName} examRisk={examRisk} stats={stats} />
+      </Grid>
+
+      <Grid item xs={12}>
+        <FutureverseEntry />
       </Grid>
 
       <Grid item xs={12} sm={6} md={3}>
